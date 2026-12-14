@@ -18,7 +18,9 @@
 .EXAMPLE
   pwsh -File tools/sync-to-github.ps1 -Push -RepoUrl https://github.com/you/humanities-learnware.git
 .EXAMPLE
-  pwsh -File tools/sync-to-github.ps1 -AcceptTranslations -Push
+  pwsh -File tools/sync-to-github.ps1 -AcceptTranslations            # stage (2h rollback window)
+  pwsh -File tools/sync-to-github.ps1 -Push -Tag                          # publish after window (source unchanged)
+  pwsh -File tools/sync-to-github.ps1 -AcceptTranslations -Force -Tag     # publish immediately (skip window)
 #>
 param(
   [string]$Source = 'D:\DS专用工作区\humanities-learnware',
@@ -27,7 +29,9 @@ param(
   [string]$RepoUrl = '',
   [string]$RepoSlug = '',
   [switch]$Push,
+  [switch]$Force,
   [switch]$Tag,
+  [int]$DelayHours = 2,
   [switch]$AcceptTranslations,
   [switch]$DryRun,
   [switch]$SkipCommit
@@ -77,6 +81,60 @@ $ver = ((Get-Content (Join-Path $Source 'VERSION') -TotalCount 1) -replace '\s',
 $verDate = ((Get-Content (Join-Path $Source 'VERSION') -TotalCount 2)[1] -replace '\s','')
 $repoVer = ((Get-Content (Join-Path $Repo 'VERSION') -TotalCount 1) -replace '\s','')
 Write-Host "source version: $ver ($verDate) | repo version: $repoVer"
+
+# ---------- 0) pending-sync state (2h rollback window) ----------
+$ghRoot = Split-Path -Parent $Repo
+$statePath = Join-Path $ghRoot '.sync-state.json'
+function Get-TextHash([string]$text) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $bytes = [System.Text.Encoding]::UTF8.GetBytes($text)
+  $h = $sha.ComputeHash($bytes); $sha.Dispose()
+  return (($h | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+function Get-SourceFingerprint {
+  $parts = @()
+  foreach ($rel in @('VERSION','CHANGELOG.md','使用说明书.md','SKILL.md')) {
+    $p = Join-Path $Source $rel
+    if (Test-Path $p) { $parts += ($rel + '=' + (Get-Sha $p)) }
+  }
+  foreach ($d in @('references','templates')) {
+    foreach ($f in (Get-ChildItem (Join-Path $Source $d) -Filter '*.md' | Sort-Object Name)) {
+      $parts += ($d + '/' + $f.Name + '=' + (Get-Sha $f.FullName))
+    }
+  }
+  return Get-TextHash ($parts -join "`n")
+}
+function Get-ArtifactsFingerprint([string]$v) {
+  $parts = @()
+  foreach ($n in @("hl-skill-setup-$v.exe", "humanities-learnware-v$v.zip", "学件坞使用手册-v$v.pdf", "学件坞使用手册-v$v.docx")) {
+    $p = Join-Path $Dist $n
+    if (Test-Path $p) { $parts += ($n + '=' + (Get-Sha $p)) } else { $parts += ($n + '=MISSING') }
+  }
+  return Get-TextHash ($parts -join "`n")
+}
+$state = $null
+if (Test-Path $statePath) { try { $state = (Read-Text $statePath) | ConvertFrom-Json } catch { $state = $null } }
+if ($Push -and -not $Force) {
+  if (-not $state -or $state.status -ne 'pending') {
+    Write-Host "NO_PENDING_STAGE: nothing staged for publishing. Run without -Push to stage (2h window), or -Force to publish now."
+    exit 8
+  }
+  $now = Get-Date
+  $publishAfter = [datetime]::Parse($state.publish_after)
+  if ($now -lt $publishAfter) {
+    Write-Host ("NOT_DUE: staged v{0} at {1}; publish window opens at {2} (remaining {3:N1} h)." -f $state.version, ([datetime]::Parse($state.staged_at)).ToString('yyyy-MM-dd HH:mm'), $publishAfter.ToString('yyyy-MM-dd HH:mm'), ($publishAfter - $now).TotalHours)
+    exit 6
+  }
+  $curSrc = Get-SourceFingerprint
+  $curArt = Get-ArtifactsFingerprint $ver
+  if ($state.source_fingerprint -ne $curSrc -or $state.artifacts_fingerprint -ne $curArt) {
+    $cancelled = @{ version = $state.version; status = 'cancelled'; cancelled_at = $now.ToString('o'); reason = 'source or artifacts changed within the 2h window (rollback or new change)'; staged_at = $state.staged_at }
+    Write-Text $statePath (($cancelled | ConvertTo-Json) + "`n")
+    Write-Host "ROLLBACK_OR_CHANGE_DETECTED: pending upload cancelled (source/artifacts differ from the staged snapshot)."
+    exit 7
+  }
+  Write-Host "publish window OK (staged $($state.staged_at)); source unchanged."
+}
 
 # ---------- 1) rule manifest check ----------
 $manifestPath = Join-Path $Repo 'rules\en\manifest.json'
@@ -289,7 +347,8 @@ if (-not $SkipCommit) {
   }
 }
 
-if ($Push) {
+$shouldPush = $Push -or $Force
+if ($shouldPush) {
   $origin = & git.exe -C $Repo remote get-url origin 2>$null
   if ($RepoUrl) {
     if ($origin) { & git.exe -C $Repo remote set-url origin $RepoUrl 2>&1 | Out-Null }
@@ -322,13 +381,34 @@ if ($Push) {
     }
     if (-not $tagPushed) { Write-Host "TAG_PUSH_FAILED (main already pushed)."; exit 5 }
   }
+  $now = Get-Date
+  $pub = @{ version = $ver; source_fingerprint = (Get-SourceFingerprint); artifacts_fingerprint = (Get-ArtifactsFingerprint $ver);
+            staged_at = $(if ($state -and $state.staged_at) { $state.staged_at } else { $now.ToString('o') });
+            publish_after = $(if ($state -and $state.publish_after) { $state.publish_after } else { $now.ToString('o') });
+            pushed_at = $now.ToString('o'); status = 'published'; forced = [bool]$Force }
+  Write-Text $statePath (($pub | ConvertTo-Json) + "`n")
   Write-Host "push done."
 } else {
-  Write-Host "PUSH_NOT_REQUESTED: add -Push (and configure a remote + credentials) to publish."
+  # stage only: commit locally, start the 2h rollback window, do not push
+  $ahead = 0
+  $aheadRaw = & git.exe -C $Repo rev-list --count origin/main..main 2>$null
+  if ($aheadRaw) { $ahead = [int]($aheadRaw | Select-Object -First 1) }
+  if ($ahead -gt 0 -or ($repoVer -and $repoVer -ne $ver)) {
+    $now = Get-Date
+    $st = @{ version = $ver; source_fingerprint = (Get-SourceFingerprint); artifacts_fingerprint = (Get-ArtifactsFingerprint $ver);
+             staged_at = $now.ToString('o'); publish_after = $now.AddHours($DelayHours).ToString('o'); status = 'pending';
+             delay_hours = $DelayHours; note = 'publish with -Push after the window if source unchanged; rollback or changes cancel' }
+    Write-Text $statePath (($st | ConvertTo-Json) + "`n")
+    Write-Host ("STAGED: v{0} committed locally; publish window opens at {1} (+{2}h). Run -Push after that; rollback/changes within the window cancel the upload." -f $ver, $now.AddHours($DelayHours).ToString('yyyy-MM-dd HH:mm'), $DelayHours)
+    Write-Host "PUSH_NOT_REQUESTED: 2h rollback window started; not pushed yet."
+  } else {
+    Write-Host "UP_TO_DATE: nothing new to stage (repo matches origin and source)."
+  }
+  exit 0
 }
 
-# ---------- 6) optional GitHub Release via REST API ----------
-if ($env:GITHUB_TOKEN -and $RepoSlug -and $Push) {
+# ---------- 6) optional GitHub Release via REST API ----------# ---------- 6) optional GitHub Release via REST API ----------
+if ($env:GITHUB_TOKEN -and $RepoSlug -and $shouldPush) {
   Write-Host "creating GitHub release v$ver via API ..."
   $api = "https://api.github.com/repos/$RepoSlug/releases"
   $hdr = @{ Authorization = "Bearer $($env:GITHUB_TOKEN)"; 'User-Agent' = 'humanities-learnware-sync' }

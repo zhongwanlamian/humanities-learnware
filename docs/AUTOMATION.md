@@ -85,6 +85,33 @@ git pull --rebase origin main
 git push -u origin main
 ```
 
+## Two-phase publish: 2-hour rollback window / 两阶段发布：2 小时回滚窗口
+
+Policy: every update is **staged locally first** (commit + release bundle, no push). It is pushed to GitHub only after **2 hours**, and only if the source and artifacts are unchanged. If you roll back (revert the skill version/rules) or change the source/artifacts within the window, the pending upload is **cancelled** and nothing is pushed.
+
+规则：更新先在本机暂存（commit + 更新文档/Release 资产，不推送）；**满 2 小时**且源与产物未变才推送；2 小时内回滚或改动，上传自动取消。
+
+State is tracked in `github\.sync-state.json` (outside the repository): `version`, `source_fingerprint` (VERSION/CHANGELOG/使用说明书/SKILL/references/templates hashes), `artifacts_fingerprint` (installer/zip/manual hashes), `staged_at`, `publish_after`, `status` (`pending` / `published` / `cancelled`).
+
+### Commands / 命令
+
+```powershell
+# 1) Stage: sync docs + release bundle, commit locally, start the 2h window (no push)
+pwsh -ExecutionPolicy Bypass -File tools/sync-to-github.ps1 -AcceptTranslations
+
+# 2) After the window: verify source/artifacts unchanged, then push (+tag)
+pwsh -ExecutionPolicy Bypass -File tools/sync-to-github.ps1 -Push -Tag
+
+# 3) Publish immediately (skip the window; manual override)
+pwsh -ExecutionPolicy Bypass -File tools/sync-to-github.ps1 -Force -Tag
+```
+
+- Running the script **without** `-Push`/`-Force` = stage only (default). If there is nothing ahead of `origin/main`, it reports `UP_TO_DATE`.
+- `-Push`: `NOT_DUE` (exit 6) before the window ends; `ROLLBACK_OR_CHANGE_DETECTED` (exit 7, pending upload cancelled) if fingerprints differ; `NO_PENDING_STAGE` (exit 8) if nothing was staged.
+- **Rollback** within the window: revert the source (restore the previous VERSION/rules, or edit back). The next `-Push` (or scheduled check) detects the fingerprint mismatch, marks the state `cancelled`, and pushes nothing. Optionally run `git reset --hard origin/main` to discard the local staged commit.
+- `-Force`: publish immediately (manual override; skips the 2h wait).
+- Exit codes: `0` ok · `2` rules need translation · `3` artifacts missing · `4` no remote · `5` push/tag failed · `6` not due yet · `7` rollback/change detected (cancelled) · `8` nothing staged.
+
 ## Publishing an update / 更新后发布
 
 ### Step 1 — update the source and rebuild artifacts
@@ -112,35 +139,38 @@ pwsh -File tools/sync-to-github.ps1 -AcceptTranslations
 ### Step 3 — run the sync
 
 ```powershell
-# local commit only (no push):
+# stage (local commit + release bundle; starts the 2h rollback window; no push)
 pwsh -File tools/sync-to-github.ps1 -AcceptTranslations
 
-# full publish: sync + commit + push
-pwsh -File tools/sync-to-github.ps1 -AcceptTranslations -Push
+# after the window (or via the scheduled task): publish
+pwsh -File tools/sync-to-github.ps1 -Push -Tag
 
-# also create a git tag
-pwsh -File tools/sync-to-github.ps1 -AcceptTranslations -Push -Tag
+# publish immediately, skipping the window (manual override)
+pwsh -File tools/sync-to-github.ps1 -Force -Tag
 
-# push + create GitHub Release with all assets (needs token + slug)
+# publish + create GitHub Release with all assets (needs token + slug)
 $env:GITHUB_TOKEN = '<token>'
-pwsh -File tools/sync-to-github.ps1 -AcceptTranslations -Push -Tag -RepoSlug <you>/<repo>
+pwsh -File tools/sync-to-github.ps1 -Push -Tag -RepoSlug <you>/<repo>
 ```
 
 If the repository has no remote yet, pass it once: `-RepoUrl https://github.com/<you>/<repo>.git`.
 
-Exit codes: `0` ok · `2` rules need translation / translation check failed · `3` build artifacts missing · `4` push skipped (no remote) · `5` push failed.
+Exit codes: `0` ok · `2` rules need translation · `3` build artifacts missing · `4` no remote · `5` push/tag failed · `6` not due yet · `7` rollback/change detected (cancelled) · `8` nothing staged.
 
 ## Fully automatic / 全自动
 
 ### A. DSH scheduled task (recommended — covers translation + rebuild + push)
 
-A scheduled task runs in this DSH session at **09:00 / 15:00 / 21:00** daily:
+A scheduled task runs in this DSH session **every hour** (at minute 0):
 
-1. compare source `VERSION` with repo `VERSION`; if equal → report "up to date" and stop;
-2. if changed → translate changed rule files (sub-agent), update manual/release notes, rebuild installer/zip/manual, run `tools/sync-to-github.ps1 -AcceptTranslations -Push` (and tag/release if `GITHUB_TOKEN` is set);
-3. report version, translation, release, commit hash, push result; on failure report the exact exit code/reason.
+1. read `github\.sync-state.json`:
+   - `pending` and window not reached → report remaining time; do nothing;
+   - `pending` and window reached → run `tools/sync-to-github.ps1 -Push -Tag`; if exit 7 (rollback/change detected) report the cancellation; if exit 0 report commit/tag/push; if `GITHUB_TOKEN` + `-RepoSlug` are available, a GitHub Release is created automatically;
+2. if no pending state: compare source `VERSION` with repo `VERSION`; if equal and repo clean → report "up to date", stop;
+3. if source changed → translate changed rule files (sub-agent), update manual/release notes, rebuild installer/zip/manual, then run `tools/sync-to-github.ps1 -AcceptTranslations` **to stage** (no push) — the 2h window starts at the staging time;
+4. report version, translation, commit, staged/publish time; on failure report the exit code/reason.
 
-Prerequisite: remote + credentials configured (above). Without a remote, the task still commits locally and reports `PUSH_SKIPPED`.
+Prerequisite: remote + credentials configured (above). Rollback within the 2h window cancels the upload automatically.
 
 ### B. Windows Task Scheduler (mechanical only)
 
