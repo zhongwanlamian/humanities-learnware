@@ -89,7 +89,7 @@ Proprietary — All Rights Reserved. See [`LICENSE`](LICENSE). The documentation
 
 ## 中文
 
-**人文社科学件坞（Humanities Learnware）** 是一个面向人文社科科研写作的 DeepSeek Harness（DSH）skill，基于周志华提出的**学件（learnware）**范式：模型 + 规约（说清解决什么问题、需要什么输入、做到什么程度算合格、什么时候不该用）。
+**人文社科学件坞（Humanities Learnware）** 是一个面向人文社科科研写作的 DeepSeek Harness（DSH）skill，基于周志华提出的学件（learnware）范式：模型 + 规约（说清解决什么问题、需要什么输入、做到什么程度算合格、什么时候不该用）。
 
 它把科研流程拆成 **9 个流程学件 + 1 个路由学件**：先做任务诊断，再按需分派学件，各学件上下文隔离，只经交接单传递信息；每个阶段都有可判定的质量门（G0–G8）。
 
