@@ -38,6 +38,7 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 │   ├── USER-MANUAL-v0.13.17.pdf  # user manual (Chinese, 17 pages)
 │   ├── USER-MANUAL-v0.13.17.docx
 │   ├── user-manual.md             # manual source text (Chinese)
+│   └── RELEASE-NOTES-v0.13.17.md  # GitHub release notes (English + 中文)
 │   ├── INSTALL.md                # install guide (English + 中文)
 │   └── ARCHITECTURE.md           # architecture overview (English)
 └── rules/
@@ -81,6 +82,17 @@ See [`docs/USER-MANUAL-v0.13.17.pdf`](docs/USER-MANUAL-v0.13.17.pdf) for the ful
 - The rule base is open in this repository in English translation (`rules/en/`); the working Chinese skill is distributed via Releases. Do not commit API keys or private materials.
 - Please do not commit API keys, credentials, or private materials.
 
+### AI Usage Statement
+
+We disclose AI involvement explicitly, in three distinct roles:
+
+1. **Project development.** The skill's rules, templates and documentation — including the English translation in `rules/en/` — were developed and translated with the assistance of AI models and agents (DeepSeek Harness, including sub-agents). Design decisions, verification and maintenance remain the maintainer's responsibility. AI-generated content may contain errors; the English rule base is a reference translation, and the Chinese working rules are authoritative.
+2. **Skill operation.** When you run the skill, your task inputs (texts, drafts, materials you provide) and relevant project files are sent to the LLM API(s) configured in your DSH environment. The skill orchestrates multiple AI models (reasoning, drafting, extraction, verification, adversarial review). When web retrieval is enabled, queries are sent to search tools. **Do not submit confidential, personal or unpublished materials unless permitted by your institution, funder or data agreement.**
+3. **Research outputs.** The skill assists but does not replace the researcher. Outputs are AI-assisted drafts and may be wrong, incomplete or biased. Every citation, quotation, archival reference, number and factual claim must be verified against primary sources by the author before submission or publication. The skill enforces quality gates, "pending verification" marking, adversarial review and citation checks, but these reduce — not eliminate — the risk of error.
+4. **Disclosure to your institution or venue.** Many universities, journals and funders require authors to disclose AI assistance. The skill can help you prepare an AI-use statement (tools/models used, scope, verification steps), but **compliance with the applicable policy is the author's responsibility**; disclose AI use according to your institution's and target venue's rules.
+5. **No fabricated sources.** The skill's rules forbid fabricating references, data or versions; unverifiable items must be marked "pending verification" and cannot enter final prose. Verify before use.
+6. **Human accountability.** The author is responsible for the integrity of the final work.
+
 ### License
 
 Proprietary — All Rights Reserved. See [`LICENSE`](LICENSE). The documentation may be viewed for evaluation; the rule base may not be redistributed or published without written permission. For licensing or collaboration, please open an issue or contact the maintainer.
@@ -89,7 +101,7 @@ Proprietary — All Rights Reserved. See [`LICENSE`](LICENSE). The documentation
 
 ## 中文
 
-**人文社科学件坞（Humanities Learnware）** 是一个面向人文社科科研写作的 DeepSeek Harness（DSH）skill，基于周志华提出的学件（learnware）范式：模型 + 规约（说清解决什么问题、需要什么输入、做到什么程度算合格、什么时候不该用）。
+**人文社科学件坞（Humanities Learnware）** 是一个面向人文社科科研写作的 DeepSeek Harness（DSH）skill，基于周志华提出的**学件（learnware）**范式：模型 + 规约（说清解决什么问题、需要什么输入、做到什么程度算合格、什么时候不该用）。
 
 它把科研流程拆成 **9 个流程学件 + 1 个路由学件**：先做任务诊断，再按需分派学件，各学件上下文隔离，只经交接单传递信息；每个阶段都有可判定的质量门（G0–G8）。
 
@@ -127,6 +139,17 @@ Proprietary — All Rights Reserved. See [`LICENSE`](LICENSE). The documentation
 4. 回答首行为运行声明：`【运行声明】学件：… ｜ 模型：<provider>/<model>（<版本>） ｜ 联网：… ｜ 翻译：… ｜ 语言：…`
 
 完整说明见 [`docs/USER-MANUAL-v0.13.17.pdf`](docs/USER-MANUAL-v0.13.17.pdf)（中文）与 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（英文）。
+
+### AI 使用声明
+
+本项目在三个层面上使用 AI，特此明确披露：
+
+1. **项目开发**：本 skill 的规则、模板与文档——包括 `rules/en/` 的英文翻译——在开发与翻译过程中使用了 AI 模型与智能体辅助（DeepSeek Harness，含子智能体）。设计决策、核验与维护由维护者负责。AI 生成内容可能有误；英文规则库为参考译本，以中文工作规则为准。
+2. **skill 运行**：运行本 skill 时，你提供的任务输入（文本、草稿、材料）及相关项目文件会发送到你在 DSH 环境中配置的大模型 API。本 skill 会编排多个 AI 模型（推理、写作、抽取、核查、对抗审稿）。启用联网检索时，检索词会发送给搜索工具。**未经所在机构、资助方或数据协议许可，请勿提交涉密、个人隐私或未公开材料。**
+3. **研究成果**：本 skill 是辅助工具，不替代研究者。输出是 AI 辅助草稿，可能有误、不全或有偏差；所有引文、引语、档案出处、数字与事实性主张，在提交或发表前必须由作者对照一手材料核实。skill 的质量门、"待核"标记、对抗审稿与引文核对能降低但不能消除出错风险。
+4. **向机构/期刊披露**：许多高校、期刊与资助方要求作者披露 AI 使用。本 skill 可协助你起草 AI 使用声明（所用工具/模型、使用范围、核验步骤），但**遵守相关规定是作者的责任**；请按所在机构与目标期刊的要求披露 AI 使用情况。
+5. **不编造来源**：本 skill 的规则禁止编造文献、数据与版本；无法核实的条目须标「待核」，且不得进入正文。使用前仍请自行核对。
+6. **人的责任**：最终成果的学术诚信由作者负责。
 
 ### 许可
 
