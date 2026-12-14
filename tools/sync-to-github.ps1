@@ -4,23 +4,17 @@
   Sync an updated Humanities Learnware skill from the Chinese working source to the GitHub repository.
 
 .DESCRIPTION
-  Mechanical part of the release pipeline:
-    1. Compare the source rule files against rules/en/manifest.json. If rules changed,
-       exit 2 and list the files that need English translation (or -AcceptTranslations after
-       you have translated them).
+  Mechanical part of the release pipeline (rule base is Chinese, mirrored from the source):
+    1. Mirror the Chinese rule base (SKILL.md, references/, templates/) from the source into rules/.
     2. Copy VERSION / CHANGELOG / manual / release notes into the repository, update version
        strings in README/docs, refresh the release asset folder and SHA256SUMS.
-    3. Commit; optionally push (needs a configured remote + credentials).
-
-  Translation and manual content updates are AI-assisted and happen before this script
-  (or via the scheduled DSH sync task).
+    3. Two-phase publish: stage locally (commit + 2h rollback window) then -Push if unchanged;
+       or -Force to publish immediately. Push needs a configured remote + credentials.
 
 .EXAMPLE
-  pwsh -File tools/sync-to-github.ps1 -Push -RepoUrl https://github.com/you/humanities-learnware.git
-.EXAMPLE
-  pwsh -File tools/sync-to-github.ps1 -AcceptTranslations            # stage (2h rollback window)
-  pwsh -File tools/sync-to-github.ps1 -Push -Tag                          # publish after window (source unchanged)
-  pwsh -File tools/sync-to-github.ps1 -AcceptTranslations -Force -Tag     # publish immediately (skip window)
+  pwsh -File tools/sync-to-github.ps1                                # stage (2h rollback window)
+  pwsh -File tools/sync-to-github.ps1 -Push -Tag                      # publish after window (source unchanged)
+  pwsh -File tools/sync-to-github.ps1 -Force -Tag                     # publish immediately (skip window)
 #>
 param(
   [string]$Source = 'D:\DS专用工作区\humanities-learnware',
@@ -32,31 +26,12 @@ param(
   [switch]$Force,
   [switch]$Tag,
   [int]$DelayHours = 2,
-  [switch]$AcceptTranslations,
+  [switch]$AcceptTranslations,  # deprecated: kept for backward compatibility; rule base is now Chinese and needs no translation
   [switch]$DryRun,
   [switch]$SkipCommit
 )
 $ErrorActionPreference = 'Stop'
 
-$TemplateMap = @{
-  '避雷清单.md'='avoid-list.md'; '错误报文.md'='error-report.md'; '检索记录表.md'='search-log.md';
-  '交付规范.md'='delivery-spec.md'; '交接单.md'='handoff-slip.md'; '开题报告骨架.md'='proposal-skeleton.md';
-  '路由记录表.md'='route-table.md'; '论文结构模板.md'='paper-structure.md'; '任务诊断卡.md'='task-diagnosis-card.md';
-  '设定问题清单.md'='question-list.md'; '申报书骨架.md'='application-skeleton.md';
-  '审稿意见回应表.md'='reviewer-response-table.md'; '推荐任务指南模板.md'='task-guide-template.md';
-  '文件状态台账.md'='file-state-ledger.md'; '文献矩阵.md'='literature-matrix.md';
-  '项目参数卡.md'='project-parameter-card.md'; '研究设计对齐表.md'='research-design-alignment.md';
-  '影视镜头分析流程.md'='film-shot-analysis-workflow.md'; '运行声明.md'='running-declaration.md'
-}
-function Get-EnRel([string]$rel) {
-  $r = $rel -replace '\\','/'
-  if ($r.StartsWith('templates/')) {
-    $base = $r.Substring(10)
-    if ($TemplateMap.ContainsKey($base)) { return 'rules/en/templates/' + $TemplateMap[$base] }
-    return 'rules/en/templates/' + $base
-  }
-  return 'rules/en/' + $r
-}
 function Get-Sha([string]$path) {
   return (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLower()
 }
@@ -137,52 +112,7 @@ if ($Push -and -not $Force) {
   Write-Host "publish window OK (staged $($state.staged_at)); source unchanged."
 }
 
-# ---------- 1) rule manifest check ----------
-$manifestPath = Join-Path $Repo 'rules\en\manifest.json'
-if (-not (Test-Path $manifestPath)) { throw "Missing $manifestPath" }
-$manifest = Read-Text $manifestPath | ConvertFrom-Json
-$mf = @{}
-foreach ($p in $manifest.files.PSObject.Properties) { $mf[$p.Name] = $p.Value }
-$cur = @{}
-$cur['SKILL.md'] = Get-Sha (Join-Path $Source 'SKILL.md')
-foreach ($d in @('references','templates')) {
-  foreach ($f in (Get-ChildItem (Join-Path $Source $d) -Filter '*.md')) {
-    $cur[$d + '/' + $f.Name] = Get-Sha $f.FullName
-  }
-}
-$needTr = @()
-foreach ($k in ($cur.Keys | Sort-Object)) {
-  if (-not $mf.ContainsKey($k)) { $needTr += "NEW  $k" }
-  elseif ($mf[$k] -ne $cur[$k]) { $needTr += "CHANGED  $k" }
-}
-foreach ($k in ($mf.Keys | Sort-Object)) {
-  if (-not $cur.ContainsKey($k)) { $needTr += "REMOVED  $k" }
-}
-if ($needTr.Count -gt 0) {
-  Write-Host "Rules changed since last translation sync:"
-  $needTr | ForEach-Object { Write-Host "  $_" }
-  if (-not $AcceptTranslations) {
-    Write-Host "`nNEED_TRANSLATION: translate these source files into the matching rules/en files, then re-run with -AcceptTranslations."
-    exit 2
-  }
-  # verify English mirrors exist and contain no CJK before accepting
-  $bad = @()
-  foreach ($k in ($cur.Keys | Sort-Object)) {
-    $ep = Join-Path $Repo ((Get-EnRel $k) -replace '/','\')
-    if (-not (Test-Path $ep)) { $bad += "missing English mirror for $k"; continue }
-    if ([regex]::IsMatch((Read-Text $ep), '[\u4e00-\u9fff]')) { $bad += "CJK remains in $ep" }
-  }
-  if ($bad.Count -gt 0) {
-    Write-Host "Cannot accept translations:"
-    $bad | ForEach-Object { Write-Host "  $_" }
-    exit 2
-  }
-  $newManifest = @{ source_version = $ver; updated_at = (Get-Date -Format 'yyyy-MM-dd');
-    note = 'sha256 of the Chinese working rule files at the last translation sync; English mirrors live under rules/en/. If a source hash changes, re-translate the corresponding English file, then run tools/sync-to-github.ps1 -AcceptTranslations.';
-    files = $cur }
-  Write-Text $manifestPath (($newManifest | ConvertTo-Json -Depth 6) + "`n")
-  Write-Host "manifest updated (translation accepted: 36-check passed)."
-}
+# ---------- 1) rule base: Chinese mirror (synced in step 3; no translation needed) ----------
 
 # ---------- 2) artifacts check ----------
 $setupName = "hl-skill-setup-$ver.exe"
@@ -220,6 +150,18 @@ Copy-IfChanged (Join-Path $Source 'CHANGELOG.md') (Join-Path $Repo 'CHANGELOG.md
 Copy-IfChanged (Join-Path $Source '使用说明书.md') (Join-Path $Repo 'docs\user-manual.md')
 Copy-IfChanged $assets.pdf (Join-Path $Repo "docs\USER-MANUAL-v$ver.pdf")
 Copy-IfChanged $assets.docx (Join-Path $Repo "docs\USER-MANUAL-v$ver.docx")
+
+# mirror Chinese rule base -> rules/ (SKILL.md, references/, templates/)
+Copy-IfChanged (Join-Path $Source 'SKILL.md') (Join-Path $Repo 'rules\SKILL.md')
+foreach ($rd in @('references','templates')) {
+  $dstDir = Join-Path $Repo "rules\$rd"
+  if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
+  $srcRuleFiles = @(Get-ChildItem (Join-Path $Source $rd) -Filter '*.md' | Sort-Object Name)
+  foreach ($rf in $srcRuleFiles) { Copy-IfChanged $rf.FullName (Join-Path $dstDir $rf.Name) }
+  foreach ($stale in (Get-ChildItem $dstDir -Filter '*.md' | Where-Object { $_.Name -notin $srcRuleFiles.Name })) {
+    if (-not $DryRun) { Remove-Item $stale.FullName -Force }
+  }
+}
 
 # remove older manuals
 foreach ($f in (Get-ChildItem (Join-Path $Repo 'docs') -Filter 'USER-MANUAL-v*' -File | Where-Object { $_.Name -notmatch ([regex]::Escape("v$ver.")) })) {

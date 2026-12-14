@@ -11,7 +11,7 @@ This project is licensed under **LGPL-3.0**; this file describes how the release
 
 - **Skill files**: fully contained in the portable zip above (plain text Markdown, JSON, etc.); the zip is effectively a source archive of the working skill.
 - **Installer script**: [`build/installer-skill.iss`](installer-skill.iss) with [`build/icon.ico`](icon.ico).
-- **Repository content**: the English rule base under `rules/en/` is a reference translation of the working skill's rule base (see `rules/README.md`); documentation, templates and scripts are in this repository.
+- **Repository content**: the rule base under `rules/` is the Chinese working rule base, mirrored from the source (see `rules/README.md`); English documentation and build scripts are in this repository.
 
 ## Build the installer (Windows)
 
@@ -34,5 +34,5 @@ Compress-Archive -Path <work>\humanities-learnware -DestinationPath humanities-l
 
 ## Notes
 
-- The repository's English rule base can be read directly, but the shipped working skill is Chinese; to reproduce a release exactly, use the portable zip's skill folder as `<work>\humanities-learnware`.
+- The repository's `rules/` is the Chinese rule base (same as the working skill); to reproduce a release exactly, use the portable zip's skill folder as `<work>\humanities-learnware`.
 - Model routes and per-user task guides are generated locally at runtime and are not part of the build.

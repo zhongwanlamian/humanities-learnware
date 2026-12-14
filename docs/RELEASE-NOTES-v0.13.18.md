@@ -59,8 +59,8 @@ Expected values are in `SHA256SUMS.txt`. The installer is signed with a self-sig
 
 ### Repository vs. working skill
 
-- The repository's `rules/en/` contains the rule base **in English** for reading and evaluation (36 files, content at 0.13.18).
-- The working skill installed from these assets runs in **Chinese**; `USER-MANUAL` is Chinese. The English rule base is a reference translation; the Chinese working rules are authoritative.
+- The repository's `rules/` contains the rule base **in Chinese** (36 files, content at 0.13.18), mirrored from the working source.
+- The working skill installed from these assets and the manual are **Chinese**; the English documentation (README, ARCHITECTURE, INSTALL, BUILDING, AUTOMATION) is for the GitHub presentation. An earlier English rule-base translation is superseded.
 - The recommended task guide is **not** in this package: it is generated locally on first run.
 
 ### Known limitations
@@ -76,7 +76,7 @@ This release is distributed under **LGPL-3.0** (see `LICENSE`). Corresponding so
 
 ### Links
 
-- Repository: this GitHub repository (README, English `rules/en/`, docs, architecture)
+- Repository: this GitHub repository (README, Chinese `rules/`, docs, architecture)
 - Changelog: `CHANGELOG.md` in the repository
 - Issues: use the repository Issues page for questions or feedback
 
@@ -119,7 +119,7 @@ This release is distributed under **LGPL-3.0** (see `LICENSE`). Corresponding so
 
 ### 说明
 
-- 仓库 `rules/en/` 为**英文规则库**（供阅读/评估，36 个文件，内容为 0.13.18）；本分发包中的工作用 skill 与手册为**中文**；以中文工作规则为准。
+- 仓库 `rules/` 为**中文规则库**（36 个文件，内容为 0.13.18，与工作版一致）；本分发包中的工作用 skill 与手册为**中文**；早期英文译本已回退为中文。
 - 推荐任务指南**不在包内**，首次运行时本地生成。
 - 校验：`Get-FileHash .\hl-skill-setup-0.13.18.exe -Algorithm SHA256` 对照 `SHA256SUMS.txt`。
 

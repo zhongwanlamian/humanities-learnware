@@ -22,9 +22,9 @@ Custom DSH home: choose `<DSH_HOME>\skills\humanities-learnware` in the installe
 
 Extract `humanities-learnware-v0.13.18.zip` and copy the `humanities-learnware` folder into `%USERPROFILE%\.dsh\skills\` (or `$DSH_HOME/skills/`).
 
-### Option C — Read the English rule base
+### Option C — Read the rule base in the repository
 
-`rules/en/` contains the English translation of the rule base for reading and evaluation. The working skill runs in Chinese; install it from the Releases installer or portable zip. To build the working skill from source, obtain the Chinese working files from the maintainer. Never commit API keys or private materials.
+`rules/` contains the Chinese rule base (SKILL.md, references/, templates/), mirrored from the working source for reading and review. Install the working skill from the Releases installer or portable zip; to build from source, use the portable zip's skill folder plus `build/installer-skill.iss` (see `docs/BUILDING.md`). Never commit API keys or private materials.
 
 ### Uninstall
 
@@ -63,9 +63,9 @@ Then start a new DSH session; the first response should begin with a running dec
 
 解压 `humanities-learnware-v0.13.18.zip`，把 `humanities-learnware` 文件夹复制到 `%USERPROFILE%\.dsh\skills\` 或 `$DSH_HOME/skills/`。
 
-### 方式 C — 阅读英文规则库
+### 方式 C — 阅读规则库
 
-`rules/en/` 为规则库的英文翻译（仅供阅读/评估）；工作用中文 skill 请从 Releases 安装包或便携 zip 安装；如需从源码构建，向维护者获取中文工作文件。切勿提交 API Key 或私密材料。
+`rules/` 为中文规则库（SKILL.md、references/、templates/，与工作版一致）；工作用 skill 请从 Releases 安装包或便携 zip 安装；如需从源码构建，使用便携 zip 的 skill 文件夹加 `build/installer-skill.iss`（见 `docs/BUILDING.md`）。切勿提交 API Key 或私密材料。
 
 ### 卸载
 

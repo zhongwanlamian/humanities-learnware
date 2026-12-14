@@ -49,14 +49,13 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 ├── tools/
 │   └── sync-to-github.ps1        # one-command sync / publish script
 └── rules/
-    ├── README.md                 # rule-base notes (English, open)
-    └── en/
-        ├── SKILL.md              # English translation of the core rules
-        ├── references/*.md       # English translation of the learnware specs
-        └── templates/*.md        # English translation of the templates
+    ├── README.md                 # rule-base notes (Chinese, open)
+    ├── SKILL.md                  # core dispatch rules and hard constraints (Chinese)
+    ├── references/*.md           # learnware specs (Chinese)
+    └── templates/*.md            # templates (Chinese filenames)
 ```
 
-**The rule base is open in English.** `SKILL.md`, `references/` and `templates/` are published under `rules/en/` as a faithful English translation for reading and evaluation on GitHub. The working skill remains Chinese and is distributed via the Releases installer/portable zip; the Chinese runtime rules are not committed to this repository. See [`rules/README.md`](rules/README.md).
+**The rule base is published in Chinese.** `SKILL.md`, `references/` and `templates/` are mirrored from the Chinese working source into `rules/` (36 files) for reading and evaluation on GitHub. The working skill and the manual are Chinese as well, distributed via the Releases installer/portable zip. An English translation was published earlier and is superseded by the Chinese rule base. See [`rules/README.md`](rules/README.md).
 
 ### Installation
 
@@ -64,7 +63,7 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 
 **Option B — portable zip.** Extract `humanities-learnware-v0.13.18.zip` and copy the folder to `~/.dsh/skills/` (or `$DSH_HOME/skills/`).
 
-**Option C — read the English rule base.** `rules/en/` contains the complete rule base translated into English for reading, review and evaluation. It is a reference translation; the working skill runs in Chinese and is installed from the Releases installer or portable zip. To build the working skill from source, obtain the Chinese working files from the maintainer.
+**Option C — read the rule base in the repository.** `rules/` contains the Chinese rule base (SKILL.md, references/, templates/, 36 files) mirrored from the working source, for reading and review. Install the working skill from the Releases installer or portable zip; to build from source, use the portable zip's skill folder plus `build/installer-skill.iss` (see `docs/BUILDING.md`).
 
 
 ### Usage
@@ -86,14 +85,14 @@ See [`docs/USER-MANUAL-v0.13.18.pdf`](docs/USER-MANUAL-v0.13.18.pdf) for the ful
 ### Security & privacy
 
 - The skill runs locally; it does not upload content anywhere except the model API you configure.
-- The rule base is open in this repository in English translation (`rules/en/`); the working Chinese skill is distributed via Releases. Do not commit API keys or private materials.
+- The rule base is open in this repository in Chinese (`rules/`), mirrored from the working skill. Do not commit API keys or private materials.
 - Please do not commit API keys, credentials, or private materials.
 
 ### AI Usage Statement
 
 We disclose AI involvement explicitly, in three distinct roles:
 
-1. **Project development.** The skill's rules, templates and documentation — including the English translation in `rules/en/` — were developed and translated with the assistance of AI models and agents (DeepSeek Harness, including sub-agents). Design decisions, verification and maintenance remain the maintainer's responsibility. AI-generated content may contain errors; the English rule base is a reference translation, and the Chinese working rules are authoritative.
+1. **Project development.** The skill's rules, templates and documentation — and the English documentation and the earlier English rule-base translation — were developed and translated with the assistance of AI models and agents (DeepSeek Harness, including sub-agents). Design decisions, verification and maintenance remain the maintainer's responsibility. AI-generated content may contain errors; the Chinese working rules are authoritative.
 2. **Skill operation.** When you run the skill, your task inputs (texts, drafts, materials you provide) and relevant project files are sent to the LLM API(s) configured in your DSH environment. The skill orchestrates multiple AI models (reasoning, drafting, extraction, verification, adversarial review). When web retrieval is enabled, queries are sent to search tools. **Do not submit confidential, personal or unpublished materials unless permitted by your institution, funder or data agreement.**
 3. **Research outputs.** The skill assists but does not replace the researcher. Outputs are AI-assisted drafts and may be wrong, incomplete or biased. Every citation, quotation, archival reference, number and factual claim must be verified against primary sources by the author before submission or publication. The skill enforces quality gates, "pending verification" marking, adversarial review and citation checks, but these reduce — not eliminate — the risk of error.
 4. **Disclosure to your institution or venue.** Many universities, journals and funders require authors to disclose AI assistance. The skill can help you prepare an AI-use statement (tools/models used, scope, verification steps), but **compliance with the applicable policy is the author's responsibility**; disclose AI use according to your institution's and target venue's rules.
@@ -134,13 +133,13 @@ LGPL-3.0 lets you use and link this work with other software, including non-free
 
 ### 仓库结构
 
-见上方 [Repository layout](#repository-layout)。**规则库已开放（英文）**：`rules/en/` 提供完整英文翻译，供阅读与评估；工作用 skill 仍为中文，通过 Releases 安装包/zip 分发；仓库不含中文规则正文。详见 [`rules/README.md`](rules/README.md)。
+见上方 [Repository layout](#repository-layout)。**规则库已开放（中文）**：`rules/` 为中文规则库镜像（SKILL.md、references/、templates/，36 个文件，与工作版一致），供阅读与评估；早期英文译本已回退为中文。详见 [`rules/README.md`](rules/README.md)。
 
 ### 安装
 
 - **方式 A（推荐）**：从仓库 **Releases** 下载 `hl-skill-setup-0.13.18.exe`，安装到 `%USERPROFILE%\.dsh\skills\humanities-learnware`（用户级、含卸载器、已签名）；受限环境可用兼容模式安装脚本。
 - **方式 B**：解压 `humanities-learnware-v0.13.18.zip` 复制到 `~/.dsh/skills/`。
-- **方式 C（阅读英文规则库）**：`rules/en/` 为英文翻译版（仅供阅读/评估）；工作用中文 skill 请从 Releases 安装包或便携 zip 安装。
+- **方式 C（阅读规则库）**：`rules/` 为中文规则库（与工作版一致，36 个文件）；工作用 skill 请从 Releases 安装包或便携 zip 安装。
 
 ### 使用
 
@@ -155,7 +154,7 @@ LGPL-3.0 lets you use and link this work with other software, including non-free
 
 本项目在三个层面上使用 AI，特此明确披露：
 
-1. **项目开发**：本 skill 的规则、模板与文档——包括 `rules/en/` 的英文翻译——在开发与翻译过程中使用了 AI 模型与智能体辅助（DeepSeek Harness，含子智能体）。设计决策、核验与维护由维护者负责。AI 生成内容可能有误；英文规则库为参考译本，以中文工作规则为准。
+1. **项目开发**：本 skill 的规则、模板与文档——以及英文说明文档和此前的英文规则译本——在开发与翻译过程中使用了 AI 模型与智能体辅助（DeepSeek Harness，含子智能体）。设计决策、核验与维护由维护者负责。AI 生成内容可能有误；以中文工作规则为准。
 2. **skill 运行**：运行本 skill 时，你提供的任务输入（文本、草稿、材料）及相关项目文件会发送到你在 DSH 环境中配置的大模型 API。本 skill 会编排多个 AI 模型（推理、写作、抽取、核查、对抗审稿）。启用联网检索时，检索词会发送给搜索工具。**未经所在机构、资助方或数据协议许可，请勿提交涉密、个人隐私或未公开材料。**
 3. **研究成果**：本 skill 是辅助工具，不替代研究者。输出是 AI 辅助草稿，可能有误、不全或有偏差；所有引文、引语、档案出处、数字与事实性主张，在提交或发表前必须由作者对照一手材料核实。skill 的质量门、"待核"标记、对抗审稿与引文核对能降低但不能消除出错风险。
 4. **向机构/期刊披露**：许多高校、期刊与资助方要求作者披露 AI 使用。本 skill 可协助你起草 AI 使用声明（所用工具/模型、使用范围、核验步骤），但**遵守相关规定是作者的责任**；请按所在机构与目标期刊的要求披露 AI 使用情况。
