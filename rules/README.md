@@ -23,7 +23,7 @@ English filenames for templates are used (e.g., `templates/question-list.md`, `t
 | Purpose | Reading, review, evaluation | Runtime rules used by the skill |
 | Distribution | This repository | Installer / portable zip via Releases |
 
-- The English version is a **faithful translation** of the Chinese rule base at version `0.13.17`: same sections, tables, IDs and field names; only the language differs.
+- The English version is a **faithful translation** of the Chinese rule base at version `0.13.18`: same sections, tables, IDs and field names; only the language differs.
 - The working Chinese rule base is **not** committed to this repository.
 - If the English translation and the working Chinese rules ever diverge, the Chinese working version is authoritative.
 - Suggested wording for issues/PRs: quote section numbers and learnware IDs (e.g., "LW-5 §5.5", "hard constraint 20") to make cross-language discussion unambiguous.
@@ -32,6 +32,7 @@ English filenames for templates are used (e.g., `templates/question-list.md`, `t
 
 - IDs (`LW-0`–`LW-8`, `LW-R`), phases (`P0`–`P8`), gates (`G0`–`G8`), file paths, JSON/YAML keys, route names and script names are kept unchanged.
 - Examples and sample sentences were translated into English equivalents; they illustrate the format and are not literal Chinese content.
+- The English translation was produced with AI assistance and reviewed for structure, terminology and cross-references; the Chinese working rules remain authoritative (see the AI Usage Statement in the root README).
 - Template filenames were translated to English for readability in this repository; the working skill keeps the Chinese filenames.
 
 ## Install
@@ -40,4 +41,4 @@ See [`../docs/INSTALL.md`](../docs/INSTALL.md). The installer and portable zip a
 
 ## License
 
-See [`../LICENSE`](../LICENSE). The English rule base may be viewed and used for personal/educational reference with attribution; commercial redistribution or repackaging of the working skill requires permission.
+See [`../LICENSE`](../LICENSE). This project is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0); the LGPL-3.0 incorporates GPL-3.0. You may use, modify and redistribute the work under its terms.
