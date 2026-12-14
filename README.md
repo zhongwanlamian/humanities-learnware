@@ -1,4 +1,4 @@
-# Humanities Learnware (学件坞)
+# Humanities Learnware
 
 [English](#english) · [中文](#中文)
 
