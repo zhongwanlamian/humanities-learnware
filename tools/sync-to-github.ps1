@@ -120,11 +120,7 @@ if ($Push -and -not $Force) {
     exit 8
   }
   $now = Get-Date
-  $publishAfter = [datetime]::Parse($state.publish_after)
-  if ($now -lt $publishAfter) {
-    Write-Host ("NOT_DUE: staged v{0} at {1}; publish window opens at {2} (remaining {3:N1} h)." -f $state.version, ([datetime]::Parse($state.staged_at)).ToString('yyyy-MM-dd HH:mm'), $publishAfter.ToString('yyyy-MM-dd HH:mm'), ($publishAfter - $now).TotalHours)
-    exit 6
-  }
+  # rollback/change is detected immediately, even before the window ends
   $curSrc = Get-SourceFingerprint
   $curArt = Get-ArtifactsFingerprint $ver
   if ($state.source_fingerprint -ne $curSrc -or $state.artifacts_fingerprint -ne $curArt) {
@@ -132,6 +128,11 @@ if ($Push -and -not $Force) {
     Write-Text $statePath (($cancelled | ConvertTo-Json) + "`n")
     Write-Host "ROLLBACK_OR_CHANGE_DETECTED: pending upload cancelled (source/artifacts differ from the staged snapshot)."
     exit 7
+  }
+  $publishAfter = [datetime]::Parse($state.publish_after)
+  if ($now -lt $publishAfter) {
+    Write-Host ("NOT_DUE: staged v{0} at {1}; publish window opens at {2} (remaining {3:N1} h)." -f $state.version, ([datetime]::Parse($state.staged_at)).ToString('yyyy-MM-dd HH:mm'), $publishAfter.ToString('yyyy-MM-dd HH:mm'), ($publishAfter - $now).TotalHours)
+    exit 6
   }
   Write-Host "publish window OK (staged $($state.staged_at)); source unchanged."
 }
