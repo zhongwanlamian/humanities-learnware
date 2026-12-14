@@ -301,13 +301,26 @@ if ($Push) {
     exit 4
   }
   Write-Host "pushing to $origin ..."
-  & git.exe -C $Repo push -u origin main 2>&1 | ForEach-Object { Write-Host $_ }
-  if ($LASTEXITCODE -ne 0) { Write-Host "PUSH_FAILED: check credentials/network."; exit 5 }
+  $pushed = $false
+  for ($attempt = 1; $attempt -le 4; $attempt++) {
+    & git.exe -C $Repo push -u origin main 2>&1 | ForEach-Object { Write-Host $_ }
+    if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
+    Write-Host "push attempt $attempt failed; retrying in 8s ..."
+    Start-Sleep -Seconds 8
+  }
+  if (-not $pushed) { Write-Host "PUSH_FAILED: check credentials/network."; exit 5 }
   if ($Tag) {
     $t = "v$ver"
     $existing = & git.exe -C $Repo tag -l $t
     if (-not $existing) { & git.exe -C $Repo tag -a $t -m "v$ver" 2>&1 | Out-Null }
-    & git.exe -C $Repo push origin $t 2>&1 | ForEach-Object { Write-Host $_ }
+    $tagPushed = $false
+    for ($attempt = 1; $attempt -le 4; $attempt++) {
+      & git.exe -C $Repo push origin $t 2>&1 | ForEach-Object { Write-Host $_ }
+      if ($LASTEXITCODE -eq 0) { $tagPushed = $true; break }
+      Write-Host "tag push attempt $attempt failed; retrying in 8s ..."
+      Start-Sleep -Seconds 8
+    }
+    if (-not $tagPushed) { Write-Host "TAG_PUSH_FAILED (main already pushed)."; exit 5 }
   }
   Write-Host "push done."
 } else {
