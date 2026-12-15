@@ -361,7 +361,7 @@ if ($env:GITHUB_TOKEN -and $RepoSlug -and $shouldPush) {
     $relResp = Invoke-RestMethod -Method Post -Uri $api -Headers $hdr -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
     Write-Host "release created: $($relResp.html_url)"
     $uploadUrl = ($relResp.upload_url -replace '\{.*$','')
-    foreach ($a in (Get-ChildItem $relDir -File | Where-Object { $_.Name -notin @('SHA256SUMS.txt','PUBLISH-GUIDE.md') })) {
+    foreach ($a in (Get-ChildItem $relDir -File | Where-Object { $_.Name -ne 'PUBLISH-GUIDE.md' })) {
       $u = $uploadUrl + '?name=' + [uri]::EscapeDataString($a.Name)
       Invoke-RestMethod -Method Post -Uri $u -Headers $hdr -ContentType 'application/octet-stream' -InFile $a.FullName | Out-Null
     }
