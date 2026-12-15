@@ -16,26 +16,29 @@
 - `skill_gateway` 或子智能体调用报错（路由不可用）。
 - **不**启用：路由表在 15 天内且本任务不涉及模型分派（纯阅读/纯写作可直接沿用表）。
 - 顺带确认**联网能力**：会话是否有 `web_search`/`web_fetch` 等检索工具，一并写入路由表。
+- **被质疑路由结论时**：用户指出"某模型可调用/路由不对"，或对"单模型/五档同源"结论提出异议 → 立即按双通道重测，不得以旧结论辩护（硬约束 23）。
+- **单模型授权核实（硬约束 22）**：当只有 1 个模型获授权、而任务需要 LW-6 对抗审稿时，**必须先启动/回本学件核实授权**：确认可用模型数/家族、能否授权第二模型，并在路由表记 `authorized_models: 1`、`redteam_gate: single-model`；未经核实，LW-6 不得开工。
 
 ## 2. 输入契约
 
 | 级别 | 内容 | 缺失时怎么办 |
 |---|---|---|
 | 必须 | 会话已启用智能体团队（团队任务板可用） | 未启用则本学件不启动，按 SKILL.md「前置条件」回绝："未启用智能体团队，无法运行" |
-| 必须 | 当前会话可用的路由工具（`list_subagent_models`、`skill_gateway` 是否存在） | 无工具则记"仅默认模型"，按单模型档位执行 |
+| 必须 | 当前会话可用的路由工具（`list_subagent_models`、`skill_gateway` 是否存在） | 缺 `list_subagent_models` 记"白名单不可查"；缺 `skill_gateway` 记"网关不可查"；**不得因此判定单模型** |
 | 最好有 | 用户对模型/成本的偏好、是否允许调用外部 provider | 用默认档位，并在表里标"默认" |
 | 可选 | 历史 `routes.local.md`、失败记录 | 忽略，重建 |
 
-**不猜能力**：只能依据配置里的模型清单与一次冒烟实测；未实测的标"待实测"。
+**不猜能力**：只能依据配置里的模型清单与一次冒烟实测；未实测的标"待实测"。**`list_subagent_models` 的 `not allowed` 只作"子智能体默认 provider 白名单不含"，不作"不可用"证据。**
 
 ## 3. 工作流程
 
-1. **探测**：有 `list_subagent_models` 就依次查 provider 与 model，并**记录模型描述中的实际版本**（如 `deepseek-account/deepseek-flash` → `DeepSeek-V4.1-Flash`）；清单无版本时**用官方 API/文档核对**，再不行才自报兜底；没有则记 `deepseek-account/deepseek-flash` 并注明"未探测"。**注意**：探测工具可能只列出默认 provider，此时若 `skill_gateway` 仍能指定其他 provider，以冒烟结果为准，并在表里注明"探测未列出、冒烟通过"。
+1. **双通道探测（缺一不可，0.13.20 起）**：① **白名单通道**：`list_subagent_models()` 列出可派生子智能体的默认 provider 与模型，记入 `subagent_routes`；传 `provider=…` 报 `not allowed for this Session` 只表示"该 provider 不能作本会话子智能体默认 provider"，**不得据此判模型不可用或写进禁止事项**。② **网关通道**：对候选 provider（至少会话默认 provider，以及已知网关可用 provider 如 `qianwen/*`）逐个用 `skill_gateway(provider=…, model=…, task=最小断言)` 实测；成功记入 `gateway_routes` 并标 `gateway-only`。③ **版本**：记录模型描述中的实际版本（清单 → 官方 API/文档 → 自报并标「待核」）。④ **合并结论**：两通道合并后才得"可用路线"与"是否单模型"；**只有两通道都仅 1 个模型时才可写"单模型"**。
 2. **分档**：把可用模型归入 推理 / 生成 / 抽取 / 核查 / 对抗 五档（依据模型名与配置描述；不确定的标"待实测"）。
-3. **冒烟**：用 `skill_gateway` 跑一次最小任务（例如让某个已装 skill 只报名称），确认该路线真能跑；失败则记"不可用 + 原因"。
+3. **冒烟**：必须打在候选路由上——`skill_gateway(provider=<p>, model=<m>, task=最小任务)`，断言返回约定 token；**不带 provider/model 的冒烟只验证默认路由，不能确认或否证候选路由**；冒烟失败才记"不可用 + 原因"（not-allowed 类错误记"待实测/待授权"，不记"不可用"）。
 4. **落盘**：写 `routes.local.md`（放用户项目目录，不放 skill 目录），含探测日期、路线清单、档位映射、冒烟结果、置信度、有效期。
 5. **分派**：按 SKILL.md 路由表调用；结果开头标注 `route=provider/model`。**若目标路线属海外模型**（OpenAI／Anthropic／Google／Meta／Mistral 等非中文 provider），task 与报文改用英文——East Coast American English：直接陈述、主动语态、短句、少修饰，避免中式英语与客套。**海外模型的输出在返回前还要做一轮学术化翻译**（专有名词与学术术语保留英文原词、括号给通行中译；规则见 SKILL.md 硬约束 10）。
 6. **过期**：`last_check` 超 15 天 → 重跑 1–3；表里的模型若调用报"不存在/无权限"，立即标不可用并回退，同时触发错误报文。
+7. **单模型授权核实**：只有当**双通道探测都仅 1 个模型**（或仅 1 个家族获授权）时，才写 `authorized_models: 1（单模型）`、`redteam_gate: single-model`、`second_model_available: yes/no`；若 `skill_gateway` 能调用第二模型，须写入 `gateway_routes` 并撤销"单模型"标注；核实可选第二模型并请用户决定（授权第二模型／书面接受单模型局限／暂缓）；结果写入路由表与交接单。
 
 ## 4. 输出契约
 
@@ -44,7 +47,10 @@
 | 探测日期 | 本次检测时间 | 2026-12-11 |
 | 探测工具 | 用了哪个工具 | `list_subagent_models` |
 | 实际模型版本 | 每个绑定路线的版本（或"待核"）与来源 | `deepseek-flash → DeepSeek-V4.1-Flash`（清单）；`qwen4-max → 待核（清单未报）` |
-| 可用路线 | provider/model 列表 | `qianwen/qwen4-max`、`qianwen/glm-5.4` |
+| subagent_routes | `list_subagent_models` 可见的子智能体默认 provider/model | `deepseek-account/deepseek-flash` |
+| gateway_routes | `skill_gateway` 显式 provider/model 冒烟通过的路线（含 gateway-only） | `qianwen/qwen4-35b-a3b`（gateway-only，冒烟通过） |
+| 可用路线 | 两通道合并后的 provider/model 列表 | `deepseek-account/deepseek-flash`、`qianwen/qwen4-35b-a3b` |
+| 单模型结论依据 | 两通道各得到几个模型；not-allowed 记录 | 白名单 1 个；网关冒烟 1 个（qianwen not-allowed 仅指默认 provider） |
 | 档位映射 | 五档 → 具体路线 | 对抗档：`qianwen/glm-5.4` |
 | 同源标注 | 哪两档指向同一模型、依据是什么、替代隔离是什么（三项缺一不可） | `推理档＝抽取档：qwen4-max（依据：冒烟自报）；隔离改由"只给交接单"承担` |
 | 冒烟结果 | 通过 / 失败 + 原因 | 通过（kimi 报出 skill 名） |
@@ -52,6 +58,7 @@
 | 有效期至 | last_check + 15 天 | 2026-12-26 |
 | 运行声明 | 首次回答首行：学件＋模型（route+版本）＋联网/翻译＋语言 | 【运行声明】学件：LW-0、LW-1；模型：qianwen/qwen4-max（Qwen4-Max）；联网：否；语言：中文 |
 | 联网能力 | 有/无 + 工具名 | 有（web_search/web_fetch） |
+| 授权模型与 RedTeam 前置 | 授权模型数、单模型时的 `redteam_gate` 与核实结论 | `authorized_models: 1`；`redteam_gate: single-model`；第二模型不可授权 → 用户书面接受单模型局限 |
 
 ## 5. 质量门
 
@@ -62,18 +69,27 @@
 - [ ] **每个绑定路线的实际模型版本已核实并记录**（清单描述优先 → 官方文档核对 → 自报并标「待核」）
 - [ ] 与上次记录相比，版本变化已触发重跑冒烟并写明
 - [ ] 两条档位指向同一模型时已标「同源」，且写明判定依据与替代隔离方式
+- [ ] 已做双通道探测：`list_subagent_models` + `skill_gateway` 显式 provider/model 冒烟
+- [ ] `not allowed for this Session` 只记作"不可作子智能体默认 provider"，未当作不可用/禁止
+- [ ] 冒烟带 provider/model 并断言返回 token；未用不带 provider 的默认冒烟替代
+- [ ] "单模型"结论有双通道证据（两通道均仅 1 个）；gateway-only 路线已标出
 - [ ] 未把"档位名不同"当作"模型不同"
 - [ ] 未把"配置里存在"写成"实测可用"
 - [ ] 路由表已落盘为文件，下次可直接读
 - [ ] 路由表已记录联网能力（有/无 + 工具名），检索类任务据此安排
 - [ ] 回答首行含「运行声明」：学件（功能）＋模型与版本＋联网/翻译＋语言
+- [ ] 只有一个模型获授权时，已记录 `authorized_models: 1`、`redteam_gate: single-model` 与用户选择；未核实不得让 LW-6 开工
 
 ## 6. 边界
 
 - 不安装、不启用、不配置任何 provider —— 这需要用户授权与 key；
 - 不凭模型名臆测能力，只按清单与冒烟结果分档；
 - 不把路由失败当成 skill 内容错误：路由失败要出错误报文，内容失败才改规约；
-- 不把 key、token、账号写进路由表。
+- 不把 key、token、账号写进路由表；
+- 不擅自假设存在第二个模型或偷偷使用未授权模型；单模型时须向用户披露并请其确认；
+- 不把"subagent 默认 provider 限制"外推为"gateway 禁止"：`skill_gateway` 显式可调用的 provider 记为 gateway-only 路由，不列入禁止事项；
+- 不凭 `list_subagent_models` 单一工具下"单模型/无其他模型"结论；
+- 被用户质疑路由结论时立即重测，不得引用旧记录拒绝。
 
 ## 7. 已知失败模式与对治
 
@@ -90,6 +106,11 @@
 | 同源分档 | 两个档位实为同一模型，写者与审者同源，却仍声称靠换模型隔离 | 路由表标「同源」＋依据＋替代隔离；对抗档改用异源，或强制"只给正文"执行 |
 | 跳路由直接开工 | 会话首次使用没启动路由器，直接写稿或派角色 | 启动自检第 1 步强制；路由表未落盘前不得跑 Dock、不得分派 |
 | 语域不匹配 | 对海外模型用中文提示或中式英语 | 切英文东海岸书面语重写 task，并复核自检/报文语言 |
+| 通道混淆 | 把 `list_subagent_models` 的 not-allowed 当成模型不可用 | 区分 subagent 白名单与 gateway 调用；not-allowed 只记默认 provider 限制；带 provider 冒烟重测 |
+| 假单模型 | 只查白名单就宣布"单模型/五档同源" | 双通道探测；gateway 显式 provider 冒烟；`subagent_routes`/`gateway_routes` 分列 |
+| 冒烟不命中候选 | 冒烟不带 provider/model，通过只证明默认路由 | 冒烟必须带 provider/model 并断言 token |
+| 以旧结论代复测 | 用户指出可调用仍引用旧记录 | 被质疑即重测并留痕；旧结论标"待实测"不得写禁止 |
+| 单模型硬跑 RedTeam | 只有一个模型却直接进 LW-6，或把同模型两次调用当双审 | 回 LW-R 核实授权；写 `redteam_gate: single-model`；披露并请用户授权第二模型或书面接受局限 |
 
 ## 8. 交接
 

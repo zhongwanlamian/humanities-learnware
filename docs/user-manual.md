@@ -242,6 +242,20 @@ Copy-Item -Recurse -Force 'D:\DS专用工作区\humanities-learnware' "$env:DSH_
 - **资产库**：大量图像/视频先出索引、抽样目视，再选关键图；不逐张替你定新旧，不把资产图当成片帧，不把 1GB 级素材全量搬进项目；全量清单可作附录。
 - **问题清单填写版**：仍按 Word＋PDF 双份，含「已确认／观察到（仅陈述）／待确认」、编号、回答栏、★优先项；完整版保留影响/可选值/建议/后果。你说「不要臆想/列问题清单」时，skill 会先冻结相关改写，不先改稿。
 
+## 十二·补5、单模型授权与 RedTeam（v0.13.19）
+
+- 只有 1 个模型获授权时，skill **不会直接进入 LW-6 对抗审稿**；会先回 LW-R 核实授权（可用模型数/家族、能否授权第二模型），并在路由表记录 `authorized_models`、`redteam_gate` 与核实结论。
+- 核实后仍只有一个模型：**不得假装异源双审**；skill 会向你披露并请你选择——授权第二个模型（推荐）、书面接受单模型审稿并标注局限、或暂缓 RedTeam。
+- 路由表示例：`authorized_models: 1`、`redteam_gate: single-model`、`second_model_available: no`；交接单记录核实结论与你的选择。
+
+## 十二·补6、双通道探测与路由核实（v0.13.20）
+
+- 可用模型要同时经两条通道核实：① `list_subagent_models`——子智能体默认 provider 白名单；② `skill_gateway` 带 `provider`/`model` 的冒烟。
+- `not allowed for this Session` 只表示该 provider 不能作本会话子智能体默认 provider，**不等于模型不可用**；不能据此写"单模型"或禁止事项。
+- 单模型结论须有双通道证据（两通道都只有 1 个模型）；`skill_gateway` 能调用的模型记为 `gateway-only`（`gateway_routes`），并可在对抗档使用。
+- 冒烟必须命中候选路由（带 provider/model、断言返回 token）；不带 provider 的冒烟不能证明候选路由可用。
+- 用户质疑路由结论或指出某模型可调用时，立即重测并留痕。
+
 ## 附录 A · 术语表
 
 | 术语 | 含义 |

@@ -45,7 +45,7 @@ Learnwares exchange information only through a handoff slip (inputs, settled con
 
 ## 6. Documentation map
 
-- User manual: `docs/USER-MANUAL-v0.13.18.pdf` (Chinese, 18 pages)
+- User manual: `docs/USER-MANUAL-v0.13.20.pdf` (Chinese, 18 pages)
 - Install guide: `docs/INSTALL.md` (English + Chinese)
 - Rule base: Chinese, mirrored at `rules/` (open; see `rules/README.md`), same as the working skill
 - Changelog: `CHANGELOG.md`

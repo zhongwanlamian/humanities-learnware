@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v0.13.20 — 2026-12-16（LW-R 双通道探测修订；并入 0.13.19 单模型规则）
+
+- **并入 0.13.19**：单模型授权不得直接进入 LW-6 RedTeam（硬约束 22，须先经 LW-R 核实）；本版一并发布。
+- 新增硬约束 23：路由授权必须**双通道核实**——`list_subagent_models`（subagent 默认 provider 白名单）+ `skill_gateway` 显式 `provider+model` 冒烟；`not allowed for this Session` 只表示不可作默认 provider，**不得当作不可用/禁止**；只有两通道都仅 1 个才可写"单模型"；gateway-only 路线记 `gateway_routes`；被质疑即重测。
+- LW-R：触发加"被质疑即重测"；§2 输入与"不猜能力"补 not-allowed 语义；§3 探测改双通道、冒烟必须命中候选路由、单模型核实以双通道为准；§4 输出契约增 `subagent_routes`/`gateway_routes`/`单模型结论依据`；§5 质量门、§6 边界、§7 失败模式补通道混淆/假单模型/冒烟不命中/以旧结论代复测。
+- 路由记录表模板增"双通道探测"与"单模型/授权记录"；orchestration 与使用说明书同步。
+- 触发：2026-12-16 会话《影视场景设计与AIGC短剧创作》中 LW-R 仅凭 `list_subagent_models` 判定"仅 deepseek、五档同源"，而 `skill_gateway` 实际可调用 `qianwen/qwen4-35b-a3b`；据此修订。
+
+## v0.13.19 — 2026-12-16（单模型授权不得直接进入 RedTeam，须经 LW-R 核实）
+
+- 新增硬约束 22：只有 1 个模型获授权（或仅 1 个模型家族）时，**禁止直接启动 LW-6 RedTeam**；必须先回 LW-R 核实授权（可用模型清单/家族、能否授权第二模型），在路由表记 `authorized_models` / `redteam_gate`；核实后仍单模型不得假装异源双审，须披露并请用户选择：授权第二模型／书面接受单模型局限／暂缓 RedTeam。
+- LW-6：触发条件加单模型前置；边界加不得硬跑、不得把同一模型两次调用当双审；失败模式加「单模型硬跑」。
+- LW-R：触发条件/流程/输出契约/质量门/边界/失败模式补单模型授权核实（`authorized_models`、`redteam_gate: single-model`、`second_model_available`）。
+- orchestration：P6 前置单模型授权核实；使用说明书补说明。
+
 ## v0.13.18 — 2026-12-14（参数变更、版本边界、资产库与设定清单填写版）
 
 - **修正 13 与 20 的冲突**：设定问题清单是正式确认件，必须 Word＋PDF；「问询不出文件」不适用于它。

@@ -10,7 +10,7 @@
 
 It turns the research workflow into **9 process learnwares + 1 routing learnware**. Work starts with a task diagnosis, then only the needed learnwares are dispatched, each with an isolated context; information crosses between them only through a handoff slip. Every stage has a decidable quality gate (G0–G8).
 
-**Current version:** `0.13.18` (2026-12-15) · **Platform:** DeepSeek Harness (DSH) · **Status:** stable, actively evolving.
+**Current version:** `0.13.20` (2026-12-15) · **Platform:** DeepSeek Harness (DSH) · **Status:** stable, actively evolving.
 
 ### Features
 
@@ -35,14 +35,14 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 ├── VERSION
 ├── CHANGELOG.md
 ├── docs/
-│   ├── USER-MANUAL-v0.13.18.pdf  # user manual (Chinese, 17 pages)
-│   ├── USER-MANUAL-v0.13.18.docx
+│   ├── USER-MANUAL-v0.13.20.pdf  # user manual (Chinese, 17 pages)
+│   ├── USER-MANUAL-v0.13.20.docx
 │   ├── user-manual.md            # manual source text (Chinese)
 │   ├── INSTALL.md                # install guide (English + 中文)
 │   ├── BUILDING.md               # build & corresponding-source notes
 │   ├── AUTOMATION.md             # auto sync-to-GitHub pipeline & credentials
 │   ├── ARCHITECTURE.md           # architecture overview (English)
-│   └── RELEASE-NOTES-v0.13.18.md # GitHub release notes (English + 中文)
+│   └── RELEASE-NOTES-v0.13.20.md # GitHub release notes (English + 中文)
 ├── build/
 │   ├── installer-skill.iss       # Inno Setup build script
 │   └── icon.ico
@@ -59,9 +59,9 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 
 ### Installation
 
-**Option A — installer (recommended).** Download `hl-skill-setup-0.13.18.exe` from the repository **Releases** page and run it. It installs to `%USERPROFILE%\.dsh\skills\humanities-learnware` (per-user, no admin), includes an uninstaller, and is code-signed (self-signed certificate; trust script included in the release).
+**Option A — installer (recommended).** Download `hl-skill-setup-0.13.20.exe` from the repository **Releases** page and run it. It installs to `%USERPROFILE%\.dsh\skills\humanities-learnware` (per-user, no admin), includes an uninstaller, and is code-signed (self-signed certificate; trust script included in the release).
 
-**Option B — portable zip.** Extract `humanities-learnware-v0.13.18.zip` and copy the folder to `~/.dsh/skills/` (or `$DSH_HOME/skills/`).
+**Option B — portable zip.** Extract `humanities-learnware-v0.13.20.zip` and copy the folder to `~/.dsh/skills/` (or `$DSH_HOME/skills/`).
 
 **Option C — read the rule base in the repository.** `rules/` contains the Chinese rule base (SKILL.md, references/, templates/, 36 files) mirrored from the working source, for reading and review. Install the working skill from the Releases installer or portable zip; to build from source, use the portable zip's skill folder plus `build/installer-skill.iss` (see `docs/BUILDING.md`).
 
@@ -74,7 +74,7 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 4. **Response format** — every answer starts with a running declaration, e.g.:
    `【运行声明】学件：LW-6 RedTeam ｜ 模型：<provider>/<model>（<version>） ｜ 联网：否 ｜ 翻译：无 ｜ 语言：中文`
 
-See [`docs/USER-MANUAL-v0.13.18.pdf`](docs/USER-MANUAL-v0.13.18.pdf) for the full manual (Chinese) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design overview (English).
+See [`docs/USER-MANUAL-v0.13.20.pdf`](docs/USER-MANUAL-v0.13.20.pdf) for the full manual (Chinese) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design overview (English).
 
 ### Versioning & maintenance
 
@@ -105,7 +105,7 @@ We disclose AI involvement explicitly, in three distinct roles:
 
 This project is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [`LICENSE`](LICENSE) for the full text (LGPL-3.0 and the incorporated GPL-3.0).
 
-LGPL-3.0 lets you use and link this work with other software, including non-free programs, while modifications to this work itself must remain under LGPL-3.0. Corresponding source for release binaries: the skill files are contained in `humanities-learnware-v0.13.18.zip` (portable); the installer script is in [`build/installer-skill.iss`](build/installer-skill.iss); see [`docs/BUILDING.md`](docs/BUILDING.md).
+LGPL-3.0 lets you use and link this work with other software, including non-free programs, while modifications to this work itself must remain under LGPL-3.0. Corresponding source for release binaries: the skill files are contained in `humanities-learnware-v0.13.20.zip` (portable); the installer script is in [`build/installer-skill.iss`](build/installer-skill.iss); see [`docs/BUILDING.md`](docs/BUILDING.md).
 
 ---
 
@@ -115,7 +115,7 @@ LGPL-3.0 lets you use and link this work with other software, including non-free
 
 它把科研流程拆成 **9 个流程学件 + 1 个路由学件**：先做任务诊断，再按需分派学件，各学件上下文隔离，只经交接单传递信息；每个阶段都有可判定的质量门（G0–G8）。
 
-**当前版本：** `0.13.18`（2026-12-14） ｜ **平台：** DeepSeek Harness（DSH） ｜ **状态：** 稳定、持续演进。
+**当前版本：** `0.13.20`（2026-12-14） ｜ **平台：** DeepSeek Harness（DSH） ｜ **状态：** 稳定、持续演进。
 
 ### 主要能力
 
@@ -137,8 +137,8 @@ LGPL-3.0 lets you use and link this work with other software, including non-free
 
 ### 安装
 
-- **方式 A（推荐）**：从仓库 **Releases** 下载 `hl-skill-setup-0.13.18.exe`，安装到 `%USERPROFILE%\.dsh\skills\humanities-learnware`（用户级、含卸载器、已签名）；受限环境可用兼容模式安装脚本。
-- **方式 B**：解压 `humanities-learnware-v0.13.18.zip` 复制到 `~/.dsh/skills/`。
+- **方式 A（推荐）**：从仓库 **Releases** 下载 `hl-skill-setup-0.13.20.exe`，安装到 `%USERPROFILE%\.dsh\skills\humanities-learnware`（用户级、含卸载器、已签名）；受限环境可用兼容模式安装脚本。
+- **方式 B**：解压 `humanities-learnware-v0.13.20.zip` 复制到 `~/.dsh/skills/`。
 - **方式 C（阅读规则库）**：`rules/` 为中文规则库（与工作版一致，36 个文件）；工作用 skill 请从 Releases 安装包或便携 zip 安装。
 
 ### 使用
@@ -148,7 +148,7 @@ LGPL-3.0 lets you use and link this work with other software, including non-free
 3. 给出任务（目标/材料/交付形态/验收标准），skill 诊断、分派、过门。
 4. 回答首行为运行声明：`【运行声明】学件：… ｜ 模型：<provider>/<model>（<版本>） ｜ 联网：… ｜ 翻译：… ｜ 语言：…`
 
-完整说明见 [`docs/USER-MANUAL-v0.13.18.pdf`](docs/USER-MANUAL-v0.13.18.pdf)（中文）与 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（英文）。
+完整说明见 [`docs/USER-MANUAL-v0.13.20.pdf`](docs/USER-MANUAL-v0.13.20.pdf)（中文）与 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（英文）。
 
 ### AI 使用声明
 
@@ -167,4 +167,4 @@ LGPL-3.0 lets you use and link this work with other software, including non-free
 
 本项目是自由软件：你可以依据自由软件基金会发布的 GNU 宽通用公共许可证（第 3 版或你选择的任何更高版本）条款重新分发和/或修改它。分发是希望它有用，但不提供任何担保；甚至不提供适销性或特定用途适用性的默示担保。完整条款见 [`LICENSE`](LICENSE)（LGPL-3.0 及所并入的 GPL-3.0 全文）。
 
-LGPL-3.0 允许将本作品与其他软件（包括非自由软件）结合使用或链接，但对本作品本身的修改须继续以 LGPL-3.0 发布。发布二进制对应的源码：skill 文件包含在便携版 `humanities-learnware-v0.13.18.zip` 中，安装脚本见 [`build/installer-skill.iss`](build/installer-skill.iss)，构建说明见 [`docs/BUILDING.md`](docs/BUILDING.md)。
+LGPL-3.0 允许将本作品与其他软件（包括非自由软件）结合使用或链接，但对本作品本身的修改须继续以 LGPL-3.0 发布。发布二进制对应的源码：skill 文件包含在便携版 `humanities-learnware-v0.13.20.zip` 中，安装脚本见 [`build/installer-skill.iss`](build/installer-skill.iss)，构建说明见 [`docs/BUILDING.md`](docs/BUILDING.md)。
