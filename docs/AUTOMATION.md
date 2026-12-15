@@ -6,7 +6,7 @@ How updates to the Chinese working skill are published to this repository. 本�
 
 - **Rule base is Chinese**: `rules/` is a mirror of the working rule base (SKILL.md, references/, templates/; 36 files); the sync script copies changed rule files mechanically. No translation step.
 - **Two-phase publish (2-hour rollback window)**: an update is first **staged locally** (commit + release bundle + state `pending`); it is pushed to GitHub only after **2 hours** if the source and artifacts are unchanged. If you roll back or change the source/artifacts within the window, the upload is **cancelled** and nothing is pushed. 更新先暂存；满 2 小时且源与产物未变才推送；2 小时内回滚或改动则取消上传。
-- **Manual content / release notes** are AI-assisted updates done before staging (when a new version adds rules); the script copies them and refreshes checksums.
+- **Manual content / release notes** are AI-assisted updates done before staging (when a new version adds rules); the script copies them and refreshes checksums. **README and release notes are bilingual with Chinese first, English second** (from v0.13.21 onward).
 - Remote: `https://github.com/zhongwanlamian/humanities-learnware.git`; credentials via Git Credential Manager (HTTPS); push retries built in (GitHub connectivity can be flaky).
 
 ## Pipeline / 流程

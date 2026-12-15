@@ -200,34 +200,34 @@ if (-not (Test-Path $notesPath)) {
 
 **Release date:** $verDate · **Tag:** ``v$ver`` · **Platform:** DeepSeek Harness (DSH) · **License:** LGPL-3.0 (see ``LICENSE``)
 
-## English
-
-### What is in this release
-
-| Asset | Purpose |
-|---|---|
-| ``hl-skill-setup-$ver.exe`` | Windows installer (per-user, includes uninstaller; signed + timestamped) |
-| ``humanities-learnware-v$ver.zip`` | Portable skill folder |
-| ``USER-MANUAL-v$ver.pdf`` / ``.docx`` | User manual (Chinese) |
-| ``INSTALL.md`` | Install guide (English + Chinese) |
-| ``LICENSE`` | LGPL-3.0 license text (with GPL-3.0 incorporated) |
-| ``SHA256SUMS.txt`` | SHA-256 checksums for all release assets |
-
-### Highlights
-
-See ``CHANGELOG.md`` in the repository for the full list of changes in $ver.
-
----
-
 ## 中文
 
 ### 本版内容
 
-安装包 ``hl-skill-setup-$ver.exe``、便携版 ``humanities-learnware-v$ver.zip``、使用手册 ``USER-MANUAL-v$ver.pdf/.docx``；变更详见仓库 ``CHANGELOG.md``。
+| 资产 | 用途 |
+|---|---|
+| ``hl-skill-setup-$ver.exe`` | Windows 安装包（用户级、含卸载器、已签名＋时间戳） |
+| ``humanities-learnware-v$ver.zip`` | 便携版 skill 文件夹 |
+| ``USER-MANUAL-v$ver.pdf`` / ``.docx`` | 使用手册（中文） |
+| ``INSTALL.md`` | 安装指南（English + 中文） |
+| ``LICENSE`` | LGPL-3.0 许可全文（含所并入的 GPL-3.0） |
+| ``SHA256SUMS.txt`` | 所有资产 SHA-256 校验和 |
 
-### 许可与源码
+### 本版要点
 
-本发布以 **LGPL-3.0** 分发（见 ``LICENSE``）。对应源码：skill 文件在 ``humanities-learnware-v$ver.zip``；安装脚本见仓库 ``build/installer-skill.iss``。
+变更详见仓库 ``CHANGELOG.md``。
+
+---
+
+## English
+
+### What is in this release
+
+See ``CHANGELOG.md`` in the repository for the full list of changes in $ver.
+
+### License & source
+
+This release is distributed under **LGPL-3.0** (see ``LICENSE``). Corresponding source: the skill files are in ``humanities-learnware-v$ver.zip``; the installer script is in the repository at ``build/installer-skill.iss``.
 "@
   if (-not $DryRun) { Write-Text $notesPath $notes; $notesCreated = $true }
 }
