@@ -1,10 +1,10 @@
 ; Humanities Learnware skill installer (Inno Setup 6)
 ; Generic build script for the working skill folder.
 ; Build: ISCC.exe /DSource=<dir containing humanities-learnware> /DOutDir=<output dir> build/installer-skill.iss
-; The skill folder itself is distributed in humanities-learnware-v0.13.20.zip (portable).
+; The skill folder itself is distributed in humanities-learnware-v0.13.21.zip (portable).
 
 #define MyAppName "Humanities Learnware skill"
-#define MyAppVersion "0.13.20"
+#define MyAppVersion "0.13.21"
 #define MyAppPublisher "Humanities Learnware"
 #define MySkillName "humanities-learnware"
 

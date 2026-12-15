@@ -30,12 +30,13 @@ Learnwares exchange information only through a handoff slip (inputs, settled con
 ## 4. Routing, tiers, and local guide
 
 - Five tiers: reasoning, generation, extraction, verification, adversarial. Tiers may bind to the same model family; same-source relationships must be annotated with basis and isolation strategy.
-- **LW-R** probes available routes and verifies real model versions (provider list → official docs → self-report), writes `routes.local.md` in the project directory.
-- **Task guide is per-user and local**: on first use the skill reads the router's model list, searches official documentation, selects primary/backup models and temperatures for 14 task types, writes `推荐任务指南-<user>.md` into the project directory and asks the user to confirm. The guide is never shipped in the installer or disclosed in the manual.
+- **LW-R** probes available routes and verifies real model versions (provider list → official docs → self-report), writes `routes.local.md` in the project directory. **Each self-check smoke-tests every potentially callable model** — base models plus all gateway-reachable candidates — with no sampling; coverage and results are recorded (`smoke_coverage`). Connectivity is decided by LW-R only (two channels: subagent allowlist + explicit `skill_gateway` provider/model smoke); a `not allowed for this Session` listing means only "not a sub-agent default provider".
+- **Task guide is a recommended, optional tool (not mandatory)**: when the user wants a preference list, the skill reads the router's model list, searches official documentation, selects primary/backup models and temperatures for 14 task types, writes `推荐任务指南-<user>.md` into the project directory and asks the user to confirm. It never ships in the installer or appears in the manual; it does not participate in connectivity judgments; the skill runs without it.
 - The guide has a certification lifecycle: comparative smoke tests (6 cases × 3 unlisted models + independent judge, six dimensions; the guide model must rank 1st or be within 3%), retry rules (switch to the best model, draw 2 more models, up to 3 retries), disclosure, 2-month validity, 1-month grace, and explicit exit conditions.
 
 ## 5. Response and truthfulness rules
 
+- **Gateway entry & LW-0 model**: every conversation first enters through `skill_gateway` and is handed to LW-0 for task diagnosis/allocation (including concept questions and small talk); bypassing the gateway is forbidden. The LW-0 model can be chosen by the user in the DSH input-box model selector (`entry_model`); if not chosen, a default entry model is used; the user's choice takes precedence over the guide and routing defaults; the entry model is recorded in the route table, diagnosis card and running declaration.
 - **Running declaration**: every answer starts with a single line listing learnwares, model and version, web/translation, and language.
 - **Question list for uncertain/setting issues**: for *any* task type, when assumptions, uncertainty, or core issues must be discussed, the skill drafts a question list (question / why it matters / options / suggested value / consequence), runs a dedicated independent review for precision, coverage, speculation and answerability, outputs Word + PDF, and asks the user to confirm. Speculation is forbidden; unconfirmed defaults cannot be used for final delivery.
 - **Task-end audit**: LW-0, as an independent sub-agent, audits process authenticity and compliance before delivery; a failed audit blocks delivery and must be re-audited after remediation.
@@ -45,7 +46,7 @@ Learnwares exchange information only through a handoff slip (inputs, settled con
 
 ## 6. Documentation map
 
-- User manual: `docs/USER-MANUAL-v0.13.20.pdf` (Chinese, 18 pages)
+- User manual (bilingual, at repository root): `USER-MANUAL-zh-v0.13.pdf` (Chinese, 25 pages) and `USER-MANUAL-en-v0.13.pdf` (English, 24 pages); DOCX copies in `docs/`. Revised on major releases only — non-major updates never modify it.
 - Install guide: `docs/INSTALL.md` (English + Chinese)
 - Rule base: Chinese, mirrored at `rules/` (open; see `rules/README.md`), same as the working skill
 - Changelog: `CHANGELOG.md`

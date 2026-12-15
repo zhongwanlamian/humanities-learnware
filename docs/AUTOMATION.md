@@ -7,6 +7,8 @@ How updates to the Chinese working skill are published to this repository. 本�
 - **Rule base is Chinese**: `rules/` is a mirror of the working rule base (SKILL.md, references/, templates/; 36 files); the sync script copies changed rule files mechanically. No translation step.
 - **Two-phase publish (2-hour rollback window)**: an update is first **staged locally** (commit + release bundle + state `pending`); it is pushed to GitHub only after **2 hours** if the source and artifacts are unchanged. If you roll back or change the source/artifacts within the window, the upload is **cancelled** and nothing is pushed. 更新先暂存；满 2 小时且源与产物未变才推送；2 小时内回滚或改动则取消上传。
 - **Manual content / release notes** are AI-assisted updates done before staging (when a new version adds rules); the script copies them and refreshes checksums. **README and release notes are bilingual with Chinese first, English second** (from v0.13.21 onward).
+- **Entry rule (0.13.21)**: every conversation first enters via `skill_gateway` → LW-0 for task allocation; the LW-0 model is selected by the user in the DSH input-box model selector (`entry_model`); non-base models are called via gateway; each LW-R self-check smoke-tests all potentially callable models.
+- **Manual policy: major releases only, bilingual, frozen on non-major updates.** The user manual is versioned by major.minor (v0.13) and exists in Chinese and English: PDFs sit at the repository root (first-level listing) as `USER-MANUAL-zh-v0.13.pdf` / `USER-MANUAL-en-v0.13.pdf`; DOCX copies are in `docs/`. It is revised only on major releases (0.13 → 0.14) or when the user explicitly asks; **non-major updates never modify the manual** — the sync script detects an existing root manual for the same major.minor, reuses it, ignores changed files in `分发` (prints `NON_MAJOR_MANUAL_IGNORED`), and does not include manual hashes in the artifact fingerprint. Release assets include both languages (PDF + DOCX).
 - Remote: `https://github.com/zhongwanlamian/humanities-learnware.git`; credentials via Git Credential Manager (HTTPS); push retries built in (GitHub connectivity can be flaky).
 
 ## Pipeline / 流程
@@ -78,7 +80,7 @@ A DSH scheduled task runs **every hour at :00**:
    - `pending` + window reached → run `-Push -Tag`; exit 0 → report commit/tag/push (and Release if `GITHUB_TOKEN` + `-RepoSlug`); exit 6 → not due; exit 7 → cancel reported; exit 5 → network retry later;
 2. no pending state: compare source `VERSION` with repo `VERSION` and `git status`:
    - equal and clean → report "up to date";
-   - source changed → (if new version) update manual / release notes / README version, rebuild `分发\` artifacts, then run the script **without `-Push`** to stage; report `STAGED` + `publish_after`;
+   - source changed → update release notes / README version; rebuild `分发\` artifacts (installer/zip; manual only for a major release or user request); then run the script **without `-Push`** to stage; report `STAGED` + `publish_after`;
 3. rollback within the window cancels the upload; do not use `-Force` unless the user explicitly asks to publish immediately.
 
 ## Setup notes / 配置记录

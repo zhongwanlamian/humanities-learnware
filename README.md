@@ -10,14 +10,16 @@
 
 它把科研流程拆成 **9 个流程学件 + 1 个路由学件**：先做任务诊断，再按需分派学件，各学件上下文隔离，只经交接单传递信息；每个阶段都有可判定的质量门（G0–G8）。
 
-**当前版本：** `0.13.20`（2026-12-14） ｜ **平台：** DeepSeek Harness（DSH） ｜ **状态：** 稳定、持续演进。
+**当前版本：** `0.13.21`（2026-12-14） ｜ **平台：** DeepSeek Harness（DSH） ｜ **状态：** 稳定、持续演进。
 
 ### 主要能力
 
 - **先诊断再动手**：Dock（LW-0）先出任务诊断卡；起手学件不超过 4 个。
 - **9 个流程学件**：问题打磨（LW-1）、文献测绘（LW-2）、方法论证（LW-3）、材料考据（LW-4）、写作（LW-5）、对抗审稿（LW-6）、校对（LW-7）、投稿与回应（LW-8），另有路由（LW-R）。
-- **质量门 G0–G8**：每阶段可判定；不过门退回上游返工。
-- **多模型路由**：推理/生成/抽取/核查/对抗五档，同源须标注；按用户本机环境在首次运行时生成个性化任务指南。
+- **质量门 G0–G8**：每阶段可判定；不过门退回上游返工；
+- **网关入口与 LW-0 模型选择**：所有对话先经 `skill_gateway` → LW-0 任务分配；LW-0 模型可在 DSH 输入框的模型选择器中选择（`entry_model`）；LW-R 每次自检全量冒烟所有可能调用的模型。
+- **双语使用手册**：仓库根目录提供中文版与英文版使用手册（`USER-MANUAL-zh-v0.13.pdf`、`USER-MANUAL-en-v0.13.pdf`），可直接下载；非大版本更新一律不改动手册；
+- **多模型路由**：推理/生成/抽取/核查/对抗五档，同源须标注；推荐任务指南为**推荐性可选工具**（按需生成，不强制）。
 - **必要时联网检索**（检索类学件）并留痕：工具、检索式、日期、命中、链接、采信理由；写作学件不联网、不加事实。
 - **海外模型**：先东海岸英文生成，再做一轮学术化翻译（专有名词/术语保留英文原词＋括号中译）。
 - **真实性红线**：查不到标「待核」且不入正文；不编造文献、版本、价格。
@@ -32,18 +34,20 @@
 
 ### 安装
 
-- **方式 A（推荐）**：从仓库 **Releases** 下载 `hl-skill-setup-0.13.20.exe`，安装到 `%USERPROFILE%\.dsh\skills\humanities-learnware`（用户级、含卸载器、已签名）；受限环境可用兼容模式安装脚本。
-- **方式 B**：解压 `humanities-learnware-v0.13.20.zip` 复制到 `~/.dsh/skills/`。
+- **方式 A（推荐）**：从仓库 **Releases** 下载 `hl-skill-setup-0.13.21.exe`，安装到 `%USERPROFILE%\.dsh\skills\humanities-learnware`（用户级、含卸载器、已签名）；受限环境可用兼容模式安装脚本。
+- **方式 B**：解压 `humanities-learnware-v0.13.21.zip` 复制到 `~/.dsh/skills/`。
 - **方式 C（阅读规则库）**：`rules/` 为中文规则库（与工作版一致，36 个文件）；工作用 skill 请从 Releases 安装包或便携 zip 安装。
 
 ### 使用
 
-1. 会话须启用**智能体团队**（团队任务板 + 可派生子智能体）；首次使用第一步先启动 LW-R 路由。
-2. 路由完成后，skill 在项目目录生成**个人推荐任务指南**（不随包附带、手册不披露具体模型）。
-3. 给出任务（目标/材料/交付形态/验收标准），skill 诊断、分派、过门。
-4. 回答首行为运行声明：`【运行声明】学件：… ｜ 模型：<provider>/<model>（<版本>） ｜ 联网：… ｜ 翻译：… ｜ 语言：…`
+1. 会话须启用**智能体团队**（团队任务板 + 可派生子智能体）。
+2. **网关入口 → LW-0**：所有对话（含概念问答、格式细节、闲聊）先经 `skill_gateway` 接入，交 **LW-0** 做任务诊断与分配；**LW-0 模型可在 DSH 输入框的模型选择器中选择**（`entry_model`），未选择时用默认入口；不得绕过网关直接开工或直接回答。
+3. 需要给执行角色分派时先启动 LW-R 路由核实（双通道 + 全量冒烟）。
+4. **可选**：需要选型参考时，skill 可在项目目录生成**推荐任务指南**（推荐性可选工具，不强制、不随包附带、手册不披露具体模型）；不生成不影响使用。
+5. 给出任务（目标/材料/交付形态/验收标准），skill 诊断、分派、过门。
+6. 回答首行为运行声明：`【运行声明】学件：… ｜ 模型：<provider>/<model>（<版本>） ｜ 联网：… ｜ 翻译：… ｜ 语言：…`
 
-完整说明见 [`docs/USER-MANUAL-v0.13.20.pdf`](docs/USER-MANUAL-v0.13.20.pdf)（中文）与 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（英文）。
+完整说明见仓库根目录（第一级列表）：**中文版** [`USER-MANUAL-zh-v0.13.pdf`](USER-MANUAL-zh-v0.13.pdf)（25 页，含尾部附录「常见问题清单（FAQ）与解决办法）」与 **English** [`USER-MANUAL-en-v0.13.pdf`](USER-MANUAL-en-v0.13.pdf)（24 页）；`docs/` 下有对应 DOCX。**手册版本号只显示 0.13 两位**；仅在 0.13→0.14 等大版本更新时修订，**非大版本更新一律不改动手册**（0.13.x 小版本复用同一手册，详见 CHANGELOG）与 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（英文）。
 
 ### AI 使用声明
 
@@ -62,7 +66,7 @@
 
 本项目是自由软件：你可以依据自由软件基金会发布的 GNU 宽通用公共许可证（第 3 版或你选择的任何更高版本）条款重新分发和/或修改它。分发是希望它有用，但不提供任何担保；甚至不提供适销性或特定用途适用性的默示担保。完整条款见 [`LICENSE`](LICENSE)（LGPL-3.0 及所并入的 GPL-3.0 全文）。
 
-LGPL-3.0 允许将本作品与其他软件（包括非自由软件）结合使用或链接，但对本作品本身的修改须继续以 LGPL-3.0 发布。发布二进制对应的源码：skill 文件包含在便携版 `humanities-learnware-v0.13.20.zip` 中，安装脚本见 [`build/installer-skill.iss`](build/installer-skill.iss)，构建说明见 [`docs/BUILDING.md`](docs/BUILDING.md)。
+LGPL-3.0 允许将本作品与其他软件（包括非自由软件）结合使用或链接，但对本作品本身的修改须继续以 LGPL-3.0 发布。发布二进制对应的源码：skill 文件包含在便携版 `humanities-learnware-v0.13.21.zip` 中，安装脚本见 [`build/installer-skill.iss`](build/installer-skill.iss)，构建说明见 [`docs/BUILDING.md`](docs/BUILDING.md)。
 
 ---
 
@@ -72,14 +76,16 @@ LGPL-3.0 允许将本作品与其他软件（包括非自由软件）结合使�
 
 It turns the research workflow into **9 process learnwares + 1 routing learnware**. Work starts with a task diagnosis, then only the needed learnwares are dispatched, each with an isolated context; information crosses between them only through a handoff slip. Every stage has a decidable quality gate (G0–G8).
 
-**Current version:** `0.13.20` (2026-12-15) · **Platform:** DeepSeek Harness (DSH) · **Status:** stable, actively evolving.
+**Current version:** `0.13.21` (2026-12-15) · **Platform:** DeepSeek Harness (DSH) · **Status:** stable, actively evolving.
 
 ### Features
 
 - **Diagnosis first**: Dock (LW-0) produces a task diagnosis card before any writing; at most 4 learnwares start together.
 - **9 process learnwares**: question refinement (LW-1), literature mapping (LW-2), method alignment (LW-3), source criticism (LW-4), drafting (LW-5), red-team review (LW-6), proofreading/citation check (LW-7), venue fit & response letters (LW-8), plus routing (LW-R).
 - **Quality gates G0–G8**: decidable pass/fail criteria per stage; failed gates send the work back to the right upstream learnware.
-- **Multi-model routing**: five tiers (reasoning / generation / extraction / verification / adversarial) with same-source annotation; per-user guide generated locally at first run.
+- **Bilingual manual at the repository root**: Chinese and English editions (`USER-MANUAL-zh-v0.13.pdf`, `USER-MANUAL-en-v0.13.pdf`); non-major releases never modify the manual;
+- **Gateway entry & LW-0 model choice**: every conversation first goes through `skill_gateway` to LW-0 for task allocation; the LW-0 model can be selected in the DSH input-box model selector (`entry_model`); each LW-R self-check smoke-tests all potentially callable models (no sampling).
+- **Multi-model routing**: five tiers (reasoning / generation / extraction / verification / adversarial) with same-source annotation; the task guide is a recommended, optional tool generated locally on demand (not mandatory).
 - **Web retrieval when needed** (search-type learnwares), with an audit trail: tool, query, date, hits, links, adoption reason. Writing still never goes online and never adds facts.
 - **Overseas models**: generation in East Coast American English, then one pass of academic translation into Chinese (proper nouns and terms keep the English original and add a Chinese gloss in parentheses).
 - **Truthfulness rules**: unverifiable content must be marked "pending verification (待核)" and never enters the final text; no fabricated references, versions, or prices.
@@ -93,18 +99,20 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 ```
 .
 ├── README.md                     # bilingual overview (this file)
+├── USER-MANUAL-zh-v0.13.pdf      # 使用手册·中文（25 页；仓库根目录/第一级）
+├── USER-MANUAL-en-v0.13.pdf      # User manual · English (24 pages; repo root)
 ├── LICENSE
 ├── VERSION
 ├── CHANGELOG.md
 ├── docs/
-│   ├── USER-MANUAL-v0.13.20.pdf  # user manual (Chinese, 17 pages)
-│   ├── USER-MANUAL-v0.13.20.docx
+│   ├── USER-MANUAL-zh-v0.13.docx # 使用手册·中文 DOCX
+│   ├── USER-MANUAL-en-v0.13.docx # User manual · English DOCX
 │   ├── user-manual.md            # manual source text (Chinese)
 │   ├── INSTALL.md                # install guide (English + 中文)
 │   ├── BUILDING.md               # build & corresponding-source notes
 │   ├── AUTOMATION.md             # auto sync-to-GitHub pipeline & credentials
 │   ├── ARCHITECTURE.md           # architecture overview (English)
-│   └── RELEASE-NOTES-v0.13.20.md # GitHub release notes (English + 中文)
+│   └── RELEASE-NOTES-v0.13.21.md # GitHub release notes (中文在前、English after)
 ├── build/
 │   ├── installer-skill.iss       # Inno Setup build script
 │   └── icon.ico
@@ -121,28 +129,31 @@ It turns the research workflow into **9 process learnwares + 1 routing learnware
 
 ### Installation
 
-**Option A — installer (recommended).** Download `hl-skill-setup-0.13.20.exe` from the repository **Releases** page and run it. It installs to `%USERPROFILE%\.dsh\skills\humanities-learnware` (per-user, no admin), includes an uninstaller, and is code-signed (self-signed certificate; trust script included in the release).
+**Option A — installer (recommended).** Download `hl-skill-setup-0.13.21.exe` from the repository **Releases** page and run it. It installs to `%USERPROFILE%\.dsh\skills\humanities-learnware` (per-user, no admin), includes an uninstaller, and is code-signed (self-signed certificate; trust script included in the release).
 
-**Option B — portable zip.** Extract `humanities-learnware-v0.13.20.zip` and copy the folder to `~/.dsh/skills/` (or `$DSH_HOME/skills/`).
+**Option B — portable zip.** Extract `humanities-learnware-v0.13.21.zip` and copy the folder to `~/.dsh/skills/` (or `$DSH_HOME/skills/`).
 
 **Option C — read the rule base in the repository.** `rules/` contains the Chinese rule base (SKILL.md, references/, templates/, 36 files) mirrored from the working source, for reading and review. Install the working skill from the Releases installer or portable zip; to build from source, use the portable zip's skill folder plus `build/installer-skill.iss` (see `docs/BUILDING.md`).
 
 
 ### Usage
 
-1. **Prerequisites** — the session must have Agent Teams enabled (team task board + sub-agent spawning); otherwise the skill refuses to run. The first use must start the LW-R router.
-2. **First run** — after the router writes `routes.local.md` (available models, real versions, same-source mapping, web access), the skill creates a **personal task guide** in your project folder. The guide is *not* shipped with the package and is not shown in the manual: it is generated locally from your model list and official documentation.
-3. **Then** — describe your task (goal, materials, deliverable, acceptance criteria). The skill diagnoses, dispatches learnwares, and enforces quality gates.
-4. **Response format** — every answer starts with a running declaration, e.g.:
+1. **Prerequisites** — the session must have Agent Teams enabled (team task board + sub-agent spawning); otherwise the skill refuses to run.
+2. **Gateway entry → LW-0** — every conversation (including concept questions, format details and small talk) first enters through `skill_gateway` and is handed to **LW-0** for task diagnosis and allocation; **the LW-0 model can be chosen in the DSH input-box model selector** (`entry_model`); if not chosen, a default entry model is used; bypassing the gateway to start work or answer directly is forbidden.
+3. **LW-R routing check** — before dispatching execution roles, start LW-R (two-channel probe + full smoke test of all potentially callable models).
+4. **Optional guide** — when you want a preference list for model selection, the skill *can* create a **personal task guide**. The guide is a **recommended, optional tool** — not a prerequisite; not shipped with the package and not shown in the manual.
+5. **Then** — describe your task (goal, materials, deliverable, acceptance criteria). The skill diagnoses, dispatches learnwares, and enforces quality gates.
+6. **Response format** — every answer starts with a running declaration, e.g.:
    `【运行声明】学件：LW-6 RedTeam ｜ 模型：<provider>/<model>（<version>） ｜ 联网：否 ｜ 翻译：无 ｜ 语言：中文`
 
-See [`docs/USER-MANUAL-v0.13.20.pdf`](docs/USER-MANUAL-v0.13.20.pdf) for the full manual (Chinese) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design overview (English).
+See the manuals at the repository root (first-level listing): Chinese [`USER-MANUAL-zh-v0.13.pdf`](USER-MANUAL-zh-v0.13.pdf) (25 pages, with the FAQ appendix) and English [`USER-MANUAL-en-v0.13.pdf`](USER-MANUAL-en-v0.13.pdf) (24 pages); DOCX copies are in `docs/`. The manual version shows only major.minor `0.13`; it is revised only on major releases — **non-major updates never modify the manual** (0.13.x patches reuse it; see CHANGELOG). Design overview: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Versioning & maintenance
 
 - Semantic-ish version scheme `0.13.x`; see [`CHANGELOG.md`](CHANGELOG.md).
-- The local task guide is refreshed every 2 months; model versions are verified at initialization and on each periodic check (provider list → official docs → self-report, marked pending if unknown).
-- The guide has explicit exit conditions: failed verification, or expiry (2 months + 1 month grace) without update and without the user's explicit permission to keep using it.
+- The user manual is versioned by major.minor (`v0.13`), lives at the repository root in Chinese and English (DOCX in `docs/`), and is **never modified on non-major updates**; only major releases revise it. Release assets include both languages.
+- If you use the optional local task guide, it is refreshed every 2 months; model versions are verified at initialization and on each periodic check (provider list → official docs → self-report, marked pending if unknown).
+- The optional guide has explicit exit conditions: failed verification, or expiry (2 months + 1 month grace) without update and without the user's explicit permission to keep using it.
 
 ### Security & privacy
 
@@ -167,4 +178,4 @@ We disclose AI involvement explicitly, in three distinct roles:
 
 This project is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [`LICENSE`](LICENSE) for the full text (LGPL-3.0 and the incorporated GPL-3.0).
 
-LGPL-3.0 lets you use and link this work with other software, including non-free programs, while modifications to this work itself must remain under LGPL-3.0. Corresponding source for release binaries: the skill files are contained in `humanities-learnware-v0.13.20.zip` (portable); the installer script is in [`build/installer-skill.iss`](build/installer-skill.iss); see [`docs/BUILDING.md`](docs/BUILDING.md).
+LGPL-3.0 lets you use and link this work with other software, including non-free programs, while modifications to this work itself must remain under LGPL-3.0. Corresponding source for release binaries: the skill files are contained in `humanities-learnware-v0.13.21.zip` (portable); the installer script is in [`build/installer-skill.iss`](build/installer-skill.iss); see [`docs/BUILDING.md`](docs/BUILDING.md).

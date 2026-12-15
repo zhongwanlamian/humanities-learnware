@@ -10,7 +10,7 @@
 
 ### Option A — Installer (recommended, Windows)
 
-1. Download `hl-skill-setup-0.13.20.exe` from the repository **Releases** page.
+1. Download `hl-skill-setup-0.13.21.exe` from the repository **Releases** page.
 2. Double-click it. It installs per-user to `%USERPROFILE%\.dsh\skills\humanities-learnware` and includes an uninstaller.
 3. If the installer reports `Error 5` while creating `is-*.tmp`, run the compatibility installer `安装skill-兼容模式.bat` included in the release (it installs via a scheduled task in the user session).
 4. The installer and app are code-signed with a self-signed certificate (`CN=Humanities Learnware Studio`, valid to 2031) plus an RFC3161 timestamp. To remove SmartScreen prompts, run `trust-cert.bat` from the release.
@@ -20,7 +20,7 @@ Custom DSH home: choose `<DSH_HOME>\skills\humanities-learnware` in the installe
 
 ### Option B — Portable zip
 
-Extract `humanities-learnware-v0.13.20.zip` and copy the `humanities-learnware` folder into `%USERPROFILE%\.dsh\skills\` (or `$DSH_HOME/skills/`).
+Extract `humanities-learnware-v0.13.21.zip` and copy the `humanities-learnware` folder into `%USERPROFILE%\.dsh\skills\` (or `$DSH_HOME/skills/`).
 
 ### Option C — Read the rule base in the repository
 
@@ -34,7 +34,7 @@ Extract `humanities-learnware-v0.13.20.zip` and copy the `humanities-learnware` 
 ### Verification
 
 ```powershell
-Get-Content "$env:USERPROFILE\.dsh\skills\humanities-learnware\VERSION"   # -> 0.13.20
+Get-Content "$env:USERPROFILE\.dsh\skills\humanities-learnware\VERSION"   # -> 0.13.21
 ```
 
 Then start a new DSH session; the first response should begin with a running declaration.
@@ -51,7 +51,7 @@ Then start a new DSH session; the first response should begin with a running dec
 
 ### 方式 A — 安装包（Windows 推荐）
 
-1. 从仓库 **Releases** 下载 `hl-skill-setup-0.13.20.exe`；
+1. 从仓库 **Releases** 下载 `hl-skill-setup-0.13.21.exe`；
 2. 双击安装，默认装到 `%USERPROFILE%\.dsh\skills\humanities-learnware`，用户级、含卸载器；
 3. 若报 `Error 5 / is-*.tmp 拒绝访问`：用发布包里的 `安装skill-兼容模式.bat`（计划任务方式）；
 4. 安装包与程序使用自签名证书（CN=Humanities Learnware Studio，有效期至 2031）＋时间戳；如需消除 SmartScreen 提示，运行发布包里的 `trust-cert.bat`；
@@ -61,7 +61,7 @@ Then start a new DSH session; the first response should begin with a running dec
 
 ### 方式 B — 便携 zip
 
-解压 `humanities-learnware-v0.13.20.zip`，把 `humanities-learnware` 文件夹复制到 `%USERPROFILE%\.dsh\skills\` 或 `$DSH_HOME/skills/`。
+解压 `humanities-learnware-v0.13.21.zip`，把 `humanities-learnware` 文件夹复制到 `%USERPROFILE%\.dsh\skills\` 或 `$DSH_HOME/skills/`。
 
 ### 方式 C — 阅读规则库
 
@@ -73,4 +73,4 @@ Then start a new DSH session; the first response should begin with a running dec
 
 ### 验证
 
-`VERSION` 应为 `0.13.20`；新开会话后首次回答应以【运行声明】开头。
+`VERSION` 应为 `0.13.21`；新开会话后首次回答应以【运行声明】开头。

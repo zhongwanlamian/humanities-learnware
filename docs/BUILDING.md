@@ -4,8 +4,8 @@ This project is licensed under **LGPL-3.0**; this file describes how the release
 
 ## What the release binaries contain
 
-- `humanities-learnware-v0.13.20.zip` — the complete **working skill folder** (`SKILL.md`, `references/`, `templates/`, `VERSION`, `CHANGELOG.md`, `使用说明书.md`, `README.md`). It runs in Chinese.
-- `hl-skill-setup-0.13.20.exe` — the same skill folder packaged by Inno Setup, plus an uninstaller.
+- `humanities-learnware-v0.13.21.zip` — the complete **working skill folder** (`SKILL.md`, `references/`, `templates/`, `VERSION`, `CHANGELOG.md`, `使用说明书.md`, `README.md`). It runs in Chinese.
+- `hl-skill-setup-0.13.21.exe` — the same skill folder packaged by Inno Setup, plus an uninstaller.
 
 ## Corresponding source
 
@@ -23,13 +23,13 @@ Requirements: Inno Setup 6 (`ISCC.exe`), Windows.
 # 2. Build:
 ISCC.exe /DSource=<work> /DOutDir=<out> build\installer-skill.iss
 # 3. Optional: sign with signtool + RFC3161 timestamp:
-signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 <out>\hl-skill-setup-0.13.20.exe
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 <out>\hl-skill-setup-0.13.21.exe
 ```
 
 ## Build the portable zip
 
 ```powershell
-Compress-Archive -Path <work>\humanities-learnware -DestinationPath humanities-learnware-v0.13.20.zip -CompressionLevel Optimal
+Compress-Archive -Path <work>\humanities-learnware -DestinationPath humanities-learnware-v0.13.21.zip -CompressionLevel Optimal
 ```
 
 ## Notes
