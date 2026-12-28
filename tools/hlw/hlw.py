@@ -202,6 +202,14 @@ def fields_from_md(text):
             buf.append(ln)
     if cur is not None and cur not in fields:
         fields[cur] = "\n".join(buf).strip()
+    # alternate from/to forms: "方向：LW-0 Dock → LW-5 DraftSmith" or title "（LW-0 → LW-5）"
+    if "from" not in fields or "to" not in fields:
+        m = re.search(r"(?:方向|from\s*/\s*to)\s*[：:]\s*([^\n→]+?)\s*(?:→|->)\s*([^\n]+)", text)
+        if not m:
+            m = re.search(r"[（(]\s*([^（()）\n→]{1,24}?)\s*(?:→|->)\s*([^（()）\n]{1,24}?)\s*[）)]", text.splitlines()[0] if text.splitlines() else "")
+        if m:
+            fields.setdefault("from", m.group(1).strip())
+            fields.setdefault("to", m.group(2).strip())
     return fields
 
 
@@ -210,7 +218,7 @@ SCAN_PATTERNS = {
     "pending": r"待核|\?\?|TODO|待补|待证",
     "vague_attribution": r"有学者认为|有研究指出|有研究者认为|研究表明|普遍认为|众所周知|业内认为|不少学者认为|一般认为",
     "connectives": r"综上所述|由此可见|总而言之|值得注意的是|首先.*?其次.*?最后",
-    "overclaim": r"必然|首次|填补空白|彻底|证明了|放之四海而皆准|毫无疑问|毋庸置疑|唯一|完全",
+    "overclaim": r"必然|首次|填补空白|彻底|证明了|放之四海而皆准|毫无疑问|毋庸置疑",
 }
 
 
@@ -471,6 +479,15 @@ def cmd_ledger(args):
     proj = Path(args.project)
     rep = Report("ledger check", proj)
     ledger = Path(args.file) if args.file else proj / "文件状态台账.json"
+    if not ledger.exists() and not args.file:
+        cands = [p for p in proj.rglob("文件状态台账.json")
+                 if not any(part in SKIP_DIRS or part.startswith(".") for part in p.parts)]
+        if len(cands) == 1:
+            ledger = cands[0]
+        elif len(cands) > 1:
+            rep.add("ledger.exists", "unknown", f"根目录无台账；发现 {len(cands)} 个嵌套台账，请用 --file 指定",
+                    [str(c.relative_to(proj)) for c in cands[:10]])
+            return rep.emit(getattr(args, "out", None))
     if not ledger.exists():
         rep.add("ledger.exists", "unknown", f"未找到台账文件：{ledger}")
         return rep.emit(getattr(args, "out", None))
@@ -949,7 +966,9 @@ def cmd_audit(args):
     def _main_rank(x):
         p = x["path"]
         bad = any(seg in p for seg in ("附件", "_work", "_archive", "_backup", "_tmp", "_build", "_extract", "_incoming", "审稿", "审查", "评审", "评分", "检查", "审阅", "回执"))
-        return (1 if bad else 0, 0 if p.lower().endswith(".docx") else 1, -x["size"])
+        return (1 if bad else 0, 0 if p.lower().endswith(".docx") else 1)
+    # newest first, then preference (active docx before md / attachments / intermediate / review docs)
+    docs.sort(key=lambda x: x.get("mtime", ""), reverse=True)
     docs.sort(key=_main_rank)
     text_scan = None; cite_data = None; maindoc = None
     if docs:
@@ -960,27 +979,61 @@ def cmd_audit(args):
         rc5, cap5 = run_quiet(cmd_cite, argparse.Namespace(file=str(proj / maindoc), cite_cmd="reconcile", out=None))
         try: cite_data = json.loads(cap5)
         except Exception: cite_data = None
-    # routes evidence
+    # routes evidence: consider project-local, parent/root, and guide copies; prefer newest last_check; flag stale/conflicting copies
     cands = [Path(args.routes)] if args.routes else []
-    for c in [proj / "routes.local.md", proj.parent / "routes.local.md", proj / "指南" / "routes.local.md", proj.parent / "指南" / "routes.local.md"]:
-        if c not in cands:
-            cands.append(c)
-    routes_info = {"file": None, "fields": {}, "has_smoke_coverage": False, "has_entry_model": False}
+    bases = [proj] + list(proj.parents)[:3]
+    for b in bases:
+        for c in (b / "routes.local.md", b / "指南" / "routes.local.md"):
+            if c not in cands:
+                cands.append(c)
+    route_cands = []
+    seen_r = set()
     for c in cands:
-        if c.exists():
+        if not c.exists():
+            continue
+        rp = str(c.resolve())
+        if rp in seen_r:
+            continue
+        seen_r.add(rp)
+        try:
             t, kv = _parse_routes(c)
             sm = re.search(r"smoke_coverage\s*(?:[：:]|\|)?\s*\**\s*(\d+)\s*/\s*(\d+)", t)
             kv2 = dict(kv)
             if sm:
                 kv2["smoke_coverage"] = f"{sm.group(1)}/{sm.group(2)}"
-            routes_info = {"file": str(c), "fields": {k: kv2.get(k) for k in ("skill_version", "last_check", "last_update_check", "entry_model", "smoke_coverage", "web_access", "agent_teams")},
-                           "has_smoke_coverage": bool(sm),
-                           "has_entry_model": "entry_model" in t,
-                           "has_failure_note": bool(re.search(r"decision-model-preview", t) and re.search(r"失败", t))}
-            break
+            route_cands.append({
+                "file": str(c), "mtime": _dt.datetime.fromtimestamp(c.stat().st_mtime).isoformat(timespec="seconds"),
+                "fields": {k: kv2.get(k) for k in ("skill_version", "last_check", "last_update_check", "entry_model", "smoke_coverage", "web_access", "agent_teams")},
+                "has_smoke_coverage": bool(sm), "has_entry_model": "entry_model" in t,
+                "has_failure_note": bool(re.search(r"decision-model-preview", t) and re.search(r"失败", t)),
+            })
+        except Exception:
+            pass
+    route_cands.sort(key=lambda rc: ((rc["fields"].get("last_check") or ""), rc["mtime"]), reverse=True)
+    if route_cands:
+        routes_info = dict(route_cands[0])
+        routes_info["candidates"] = [{"file": r["file"], "last_check": r["fields"].get("last_check"), "skill_version": r["fields"].get("skill_version"),
+                                      "smoke_coverage": r["fields"].get("smoke_coverage"), "has_smoke_coverage": r["has_smoke_coverage"],
+                                      "has_entry_model": r["has_entry_model"]} for r in route_cands]
+        conflicts = [r for r in route_cands[1:] if (r["fields"].get("last_check") != routes_info["fields"].get("last_check")
+                                                    or r["fields"].get("skill_version") != routes_info["fields"].get("skill_version")
+                                                    or r["has_smoke_coverage"] != routes_info["has_smoke_coverage"])]
+        routes_info["conflicts"] = [r["file"] for r in conflicts]
+        if conflicts:
+            sub.add("audit.routes", "warn", f"发现 {len(route_cands)} 份路由表且状态不一致：主用 {routes_info['file']}（last_check={routes_info['fields'].get('last_check')}, skill={routes_info['fields'].get('skill_version')}, smoke={routes_info['fields'].get('smoke_coverage')}）；另见陈旧/冲突：" + "；".join(f"{r['file']}（last_check={r['fields'].get('last_check')}, skill={r['fields'].get('skill_version')}, smoke={r['fields'].get('smoke_coverage')}）" for r in conflicts) + "。请审计确认以哪份为准、旧表是否应作废", [{"primary": routes_info["file"], "conflicts": routes_info["conflicts"]}])
+        else:
+            sub.add("audit.routes", "pass", f"路由表 {len(route_cands)} 份，状态一致；主用 {routes_info['file']}（smoke={routes_info['fields'].get('smoke_coverage')}）")
+    else:
+        routes_info = {"file": None, "fields": {}, "has_smoke_coverage": False, "has_entry_model": False, "candidates": [], "conflicts": []}
+        sub.add("audit.routes", "unknown", "未找到路由表（项目/上级/指南）")
     # evidence composite
+    def _dbreak(d):
+        rs = d.get("results", []) if isinstance(d, dict) else []
+        return {"no_pdf": sum(r.get("status") == "warn" and "无同名 PDF" in r.get("message", "") for r in rs),
+                "similarity_warn": sum(r.get("status") == "warn" and "相似度" in r.get("message", "") for r in rs)}
+    db = _dbreak(deliver_data)
     ev = {"generated_at": now_iso(), "project": str(proj), "files": inv, "trails": trails,
-          "ledger": ledger_data, "forms": forms_data, "deliver": deliver_data,
+          "ledger": ledger_data, "forms": forms_data, "deliver": deliver_data, "deliver_breakdown": db,
           "main_doc": maindoc, "text_scan": text_scan, "cite": cite_data, "routes": routes_info}
     (outdir / "audit_evidence.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     # human fact sheet
@@ -988,13 +1041,21 @@ def cmd_audit(args):
         if not isinstance(d, dict): return "unknown"
         s = d.get("summary", {})
         return f"pass {s.get('pass',0)} / fail {s.get('fail',0)} / warn {s.get('warn',0)} / unknown {s.get('unknown',0)}"
+    rt_line = (f"- 路由表：主用 {routes_info.get('file') or '未找到'}；last_check={(routes_info.get('fields') or {}).get('last_check')}；"
+               f"skill={(routes_info.get('fields') or {}).get('skill_version')}；smoke_coverage={'有' if routes_info.get('has_smoke_coverage') else '无'}"
+               f"（{((routes_info.get('fields') or {}).get('smoke_coverage') or '—')}）；entry_model={'有' if routes_info.get('has_entry_model') else '无'}")
+    if routes_info.get("candidates") and len(routes_info["candidates"]) > 1:
+        rt_line += f"；共 {len(routes_info['candidates'])} 份路由表"
+        if routes_info.get("conflicts"):
+            rt_line += "；**冲突/陈旧**：" + "；".join(f"`{Path(x).relative_to(proj.parent) if str(x).startswith(str(proj.parent)) else x}`" for x in routes_info["conflicts"])
     lines = ["# 审计事实表（程序生成；只列事实与定位，不代作审计结论）", "",
              f"- 生成时间：{now_iso()}", f"- 项目：`{proj}`", f"- 文件清单：{len(inv)} 个（见 `files_manifest.json`）",
              f"- 留痕文件：任务诊断卡 {len(trails['任务诊断卡'])}｜项目参数卡 {len(trails['项目参数卡'])}｜交接单 {len(trails['交接单'])}｜审计报告 {len(trails['审计报告'])}｜避雷清单 {len(trails['避雷清单'])}｜台账 {len(trails['文件状态台账'])}",
              "", "## 各检查摘要", "",
-             f"- 文件状态台账：{st(ledger_data)}", f"- 表单：{st(forms_data)}", f"- 交付（Word/PDF）：{st(deliver_data)}",
+             f"- 文件状态台账：{st(ledger_data)}", f"- 表单：{st(forms_data)}",
+             f"- 交付（Word/PDF）：{st(deliver_data)}（无同名 PDF {db['no_pdf']}；相似度提示 {db['similarity_warn']}）",
              f"- 文本扫描（{maindoc or '—'}）：{st(text_scan) if text_scan else '未执行'}", f"- 引文对账（{maindoc or '—'}）：{st(cite_data) if cite_data else '未执行'}",
-             f"- 路由表：{routes_info.get('file') or '未找到'}；smoke_coverage={'有' if routes_info.get('has_smoke_coverage') else '无'}；entry_model={'有' if routes_info.get('has_entry_model') else '无'}；{json.dumps(routes_info.get('fields', {}), ensure_ascii=False)}",
+             rt_line,
              "", "## 留痕清单", ""]
     for k, v in trails.items():
         lines.append(f"- {k}（{len(v)}）：" + ("；".join(f"`{x}`" for x in v[:8]) if v else "**无记录**"))

@@ -113,15 +113,24 @@ def main():
     (proj / "b.txt").write_text("beta-changed", encoding="utf-8")
     rc, d = run("ledger", "check", str(proj), expect=1)
     assert d["summary"]["fail"] >= 1
+    # 4b) nested ledger auto-discovery (ledger in a subdirectory, mapping format)
+    nested = tmp / "nested"
+    (nested / "sub").mkdir(parents=True)
+    (nested / "sub" / "x.txt").write_text("nested", encoding="utf-8")
+    (nested / "sub" / "文件状态台账.json").write_text(json.dumps({"x.txt": {"size": 6, "sha256": sha(nested / "sub" / "x.txt")}}), encoding="utf-8")
+    rc, d = run("ledger", "check", str(nested), expect=0)
+    assert d["summary"]["fail"] == 0 and any(r["check_id"] == "ledger.exists" and r["status"] == "pass" for r in d["results"]), d["summary"]
     # 5) forms
     (proj / "任务诊断卡-P0.md").write_text("# 任务诊断卡\n\n| 字段 | 内容 |\n|---|---|\n| 任务一句话 | 测试任务 |\n| 阶段 | P5 |\n| 学科支路 | 社科实证 |\n| 交付物 | 测试稿 |\n| 验收标准 | 通过 |\n| 本轮机选学件 | LW-5 |\n", encoding="utf-8")
     (proj / "交接单-P5.md").write_text("# 交接单\n\n```\nfrom / to：LW-5 → LW-6\n```\n\n## 输入清单\n\n- 正文\n\n## 已定结论\n\n- 结论\n\n## 未决问题\n\n- 无\n\n## 材料缺口披露\n\n- 无\n\n## 禁止事项\n\n- 无\n\n## 验收标准\n\n- 通过\n", encoding="utf-8")
     (proj / "交接单-P6.md").write_text("# 交接单\n\n```\nfrom / to：LW-5 → LW-6\n```\n\n**输入清单**\n\n- 正文\n\n**已定结论（≤3 条）**\n\n- 结论\n\n**未决问题（由谁解决）**\n\n- 无\n\n**材料缺口披露**\n\n- 无\n\n**禁止事项**\n\n- 无\n\n**验收标准**\n\n- 通过\n", encoding="utf-8")
+    (proj / "交接单-P7.md").write_text("# 交接单 · P7 审稿（LW-5 → LW-6）\n\n方向：LW-5 DraftSmith → LW-6 RedTeam\n\n**输入清单**\n\n- 正文\n\n**已定结论（≤3 条）**\n\n- 结论\n\n**未决问题（逐条指派）**\n\n- 无\n\n**材料缺口披露**\n\n- 无\n\n**禁止事项**\n\n- 无\n\n**验收标准**\n\n- 通过\n", encoding="utf-8")
     rc, d = run("forms", "check", str(proj), expect=0)
     st = statuses(d)
     assert any(k.startswith("forms.diagnosis") and v == "pass" for k, v in st.items()), st
     assert any(k.startswith("forms.handoff") and v == "pass" for k, v in st.items()), st
     assert st.get("forms.handoff.交接单-P6.md") == "pass", st
+    assert st.get("forms.handoff.交接单-P7.md") == "pass", st
     # 6) assets
     rc, d = run("assets", "index", str(proj), expect=0)
     assert d.get("file_count", 0) >= 3
@@ -137,6 +146,15 @@ def main():
         assert (outdir / name).exists(), name
     ev = json.loads((outdir / "audit_evidence.json").read_text(encoding="utf-8"))
     assert ev["routes"]["has_smoke_coverage"] is True and ev["routes"]["fields"].get("smoke_coverage") == "9/9", ev["routes"]
+    assert ev["deliver_breakdown"]["no_pdf"] >= 1
+    # 8b) stale project-local route table must be flagged as conflict while newer root/guide route is primary
+    (proj / "指南").mkdir(exist_ok=True)
+    (proj / "指南" / "routes.local.md").write_text("# stale copy\n\n```yaml\nskill_version: 0.13.21\nlast_check: 2026-12-01\nlast_update_check: 2026-12-01\nentry_model: old/model\n```\n", encoding="utf-8")
+    rc, d = run("audit", "pack", str(proj), "--out", str(outdir), expect=0)
+    ev = json.loads((outdir / "audit_evidence.json").read_text(encoding="utf-8"))
+    assert ev["routes"]["fields"].get("smoke_coverage") == "9/9", ev["routes"]
+    assert len(ev["routes"]["candidates"]) >= 2 and len(ev["routes"]["conflicts"]) == 1, ev["routes"].get("conflicts")
+    assert any(r["check_id"] == "audit.routes" and r["status"] == "warn" for r in d["results"]), [r["check_id"] + ":" + r["status"] for r in d["results"]]
     # 9) ruleslint on this skill
     rc, d = run("ruleslint", "--skill", str(HERE.parent), expect=None)
     lint_rc = rc
