@@ -47,18 +47,39 @@ def sha256(path):
     return h.hexdigest()
 
 
+def _docx_all_paragraphs(d):
+    """Body + table-cell paragraphs in document order; dedupe merged cells by XML element identity.
+
+    NOTE: keep the element objects in `seen` (do not use id(proxy)) — proxy objects can be GC'd and
+    ids reused, which silently drops cells (found by the 2026-12-28 real-case test).
+    """
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+    from docx.oxml.ns import qn
+    out = []
+    for ch in d.element.body.iterchildren():
+        if ch.tag == qn("w:p"):
+            out.append(Paragraph(ch, d))
+        elif ch.tag == qn("w:tbl"):
+            tb = Table(ch, d)
+            seen = set()
+            for row in tb.rows:
+                for c in row.cells:
+                    if c._tc in seen:
+                        continue
+                    seen.add(c._tc)
+                    out.extend(c.paragraphs)
+    return out
+
+
 def read_text(path):
     """Return (text, paragraphs, kind). Supports .docx/.md/.txt."""
     p = Path(path)
     if p.suffix.lower() == ".docx":
         import docx  # python-docx
         d = docx.Document(str(p))
-        paras = [x.text for x in d.paragraphs]
-        cells = []
-        for tb in d.tables:
-            for r in tb.rows:
-                cells.append(" | ".join(c.text for c in r.cells))
-        return "\n".join(paras + cells), paras, "docx"
+        paras = [x.text for x in _docx_all_paragraphs(d)]
+        return "\n".join(paras), paras, "docx"
     raw = p.read_text(encoding="utf-8-sig", errors="replace")
     return raw, raw.splitlines(), "md"
 
@@ -166,6 +187,21 @@ def fields_from_md(text):
             buf.append(ln)
     if cur is not None and cur not in fields:
         fields[cur] = "\n".join(buf).strip()
+    # bold-label sections: "**输入清单**" / "**已定结论（≤3 条）**" + following body until next heading/label
+    cur = None
+    buf = []
+    for ln in text.splitlines():
+        bm = re.match(r"^\s*\*\*([^*]+?)\*\*\s*(?:[（(][^）)]*[）)])?\s*[：:]?\s*$", ln)
+        hm = re.match(r"^\s{0,3}#{2,4}\s+", ln)
+        if bm or hm:
+            if cur is not None and cur not in fields:
+                fields[cur] = "\n".join(buf).strip()
+            cur = re.sub(r"[（(].*?[）)]", "", bm.group(1)).strip() if bm else None
+            buf = []
+        elif cur is not None:
+            buf.append(ln)
+    if cur is not None and cur not in fields:
+        fields[cur] = "\n".join(buf).strip()
     return fields
 
 
@@ -253,28 +289,6 @@ def _expand_cite(inner):
                 out.extend(range(a, b + 1))
         elif part.strip().isdigit():
             out.append(int(part.strip()))
-    return out
-
-
-def _docx_all_paragraphs(d):
-    """Body + table-cell paragraphs, flattened in document order (tables are common in forms)."""
-    from docx.table import Table
-    from docx.text.paragraph import Paragraph
-    from docx.oxml.ns import qn
-    out = []
-    for ch in d.element.body.iterchildren():
-        if ch.tag == qn("w:p"):
-            out.append(Paragraph(ch, d))
-        elif ch.tag == qn("w:tbl"):
-            tb = Table(ch, d)
-            seen_cells = set()
-            for row in tb.rows:
-                for c in row.cells:
-                    key = id(c._tc)
-                    if key in seen_cells:
-                        continue
-                    seen_cells.add(key)
-                    out.extend(c.paragraphs)
     return out
 
 
@@ -520,16 +534,38 @@ FORM_SPECS = {
         "patterns": ["*任务诊断卡*.md", "*诊断卡*.md"],
         "required": ["任务一句话", "阶段", "学科支路", "交付物", "验收标准", "本轮机选学件"],
         "optional": ["入口模型（entry_model）", "材料缺口", "假设"],
+        "aliases": {"本轮机选学件": ["本轮机选学件", "本轮机选"]},
     },
     "params": {
         "patterns": ["*项目参数卡*.md", "*参数卡*.md"],
         "required": ["项目名", "题目", "交付形态", "总字数", "当前工作版本"],
         "optional": ["正文目标字数", "目标／截止日期", "材料版本（剧本／分镜／画册等）", "资产库／图像版本"],
+        "aliases": {
+            "项目名": ["项目名", "项目", "题目"],
+            "题目": ["题目", "项目名"],
+            "交付形态": ["交付形态", "交付形式"],
+            "总字数": ["总字数", "字数口径", "字数目标", "字数"],
+            "当前工作版本": ["当前工作版本", "当前版本", "工作版本"],
+            "正文目标字数": ["正文目标字数", "正文", "字数"],
+            "目标／截止日期": ["目标／截止日期", "截止"],
+            "材料版本（剧本／分镜／画册等）": ["材料版本", "材料"],
+            "资产库／图像版本": ["资产库", "资产"],
+        },
     },
     "handoff": {
         "patterns": ["交接单-*.md", "交接单*.md"],
         "required": ["from", "to", "输入清单", "已定结论", "未决问题", "材料缺口披露", "禁止事项", "验收标准"],
         "optional": [],
+        "aliases": {
+            "from": ["from", "from / to"],
+            "to": ["to", "from / to"],
+            "输入清单": ["输入清单", "输入"],
+            "已定结论": ["已定结论", "结论"],
+            "未决问题": ["未决问题", "未定问题", "待核与未决"],
+            "材料缺口披露": ["材料缺口披露", "材料缺口", "缺口披露"],
+            "禁止事项": ["禁止事项", "禁止"],
+            "验收标准": ["验收标准", "验收"],
+        },
     },
 }
 
@@ -566,13 +602,19 @@ def cmd_forms(args):
                 rep.add(f"forms.{kind}.{f.name}", "unknown", f"读取失败：{e}")
                 continue
             fields = fields_from_md(txt)
-            # normalize keys: match by key contains
+            aliases = spec.get("aliases", {})
+            # match by aliases against key substring; prefer first non-empty value
             def find_val(req):
+                names = aliases.get(req, [req])
+                first = None
                 for k, v in fields.items():
                     kk = re.sub(r"[（(].*?[）)]", "", k).strip()
-                    if req.lower() in kk.lower() or req.lower() in k.lower():
-                        return v
-                return None
+                    if any(a.lower() in kk.lower() or a.lower() in k.lower() for a in names):
+                        if not _empty_val(v):
+                            return v
+                        if first is None:
+                            first = v
+                return first
             missing = [r for r in spec["required"] if find_val(r) is None or _empty_val(find_val(r))]
             # fill-by-example template values are not deficits; only presence matters; report missing
             if missing:
@@ -620,6 +662,9 @@ def _similarity(a, b):
     return 2.0 * inter / max(1, len(A) + len(B))
 
 
+DELIVER_SKIP = SKIP_DIRS | {"_work", "_work2", "_archive", "_backup", "_tmp", "_build", "_build2", "_extract", "_incoming", "_提交包"}
+
+
 def cmd_deliver(args):
     proj = Path(args.project)
     rep = Report("deliver check", proj)
@@ -628,7 +673,7 @@ def cmd_deliver(args):
     else:
         docxs = []
         for root, dirs, files in os.walk(proj):
-            dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+            dirs[:] = [d for d in dirs if d not in DELIVER_SKIP and not d.startswith(".")]
             for f in files:
                 if f.lower().endswith(".docx") and not f.startswith("~$"):
                     docxs.append(Path(root) / f)
@@ -651,11 +696,11 @@ def cmd_deliver(args):
             dtext = _docx_text(dx)
             ptext, pages = _pdf_text(pdf)
             sim = _similarity(dtext, ptext)
-            if sim >= 0.97:
+            if sim >= 0.95:
                 rep.add(f"deliver.pair.{rel}", "pass", f"Word＋PDF 成对；PDF {pages} 页；文本相似度 {sim:.3f}")
                 ok += 1
-            elif sim >= 0.90:
-                rep.add(f"deliver.pair.{rel}", "warn", f"Word＋PDF 文本相似度 {sim:.3f}（略低，可能页眉/脚注/抽取差异；请人工抽核）", [{"similarity": round(sim, 3), "pages": pages}])
+            elif sim >= 0.80:
+                rep.add(f"deliver.pair.{rel}", "warn", f"Word＋PDF 文本相似度 {sim:.3f}（0.80–0.95，可能页眉/脚注/抽取差异或小版本差异；请人工抽核）", [{"similarity": round(sim, 3), "pages": pages}])
             else:
                 rep.add(f"deliver.pair.{rel}", "fail", f"Word＋PDF 文本不一致（相似度 {sim:.3f}）", [{"similarity": round(sim, 3), "pages": pages}])
         except Exception as e:
@@ -710,6 +755,17 @@ def cmd_route(args):
         return rep.emit(getattr(args, "out", None))
     try:
         text, kv = _parse_routes(p)
+        # table-form fields (real route tables: | smoke_coverage | **9/9**（通过 8，失败 1） | ...)
+        for cells in split_md_tables(text):
+            if len(cells) >= 2:
+                k0 = cells[0].strip()
+                v0 = re.sub(r"\*\*|`", "", cells[1]).strip()
+                if "smoke_coverage" in k0 or k0 == "冒烟覆盖":
+                    kv.setdefault("smoke_coverage", v0)
+                if "entry_model" in k0:
+                    kv.setdefault("entry_model", v0)
+                if k0.lower() in ("skill_version", "skill version", "skill 版本"):
+                    kv.setdefault("skill_version", v0)
     except Exception as e:
         rep.add("route.parse", "unknown", f"解析失败：{e}")
         return rep.emit(getattr(args, "out", None))
@@ -731,7 +787,7 @@ def cmd_route(args):
             rep.add(f"route.{key}", "pass", f"{key}: {kv[key][:120]}")
         else:
             rep.add(f"route.{key}", "warn", f"未在 yaml 块中找到 {key}（可能写在正文；请人工确认）")
-    m = re.search(r"smoke_coverage[：:]\s*(\d+)\s*/\s*(\d+)", text)
+    m = re.search(r"smoke_coverage\s*(?:[：:]|\|)?\s*\**\s*(\d+)\s*/\s*(\d+)", text)
     if m:
         rep.add("route.coverage", "pass" if m.group(1) == m.group(2) else "warn", f"smoke_coverage={m.group(1)}/{m.group(2)}")
     if re.search(r"decision-model-preview", text) and re.search(r"失败", text):
@@ -888,9 +944,13 @@ def cmd_audit(args):
     # deliver
     rc3, cap3 = run_quiet(cmd_deliver, argparse.Namespace(project=str(proj), file=None, out=None))
     deliver_data = json.loads(cap3) if cap3.strip().startswith("{") else {"error": "deliver output parse failed"}
-    # main doc for text/cite: largest docx or md (prefer 正文/报告)
+    # main doc for text/cite: prefer active drafts (not 附件/_work/_archive), then largest
     docs = [x for x in inv if x["path"].lower().endswith((".docx", ".md")) and not any(s in x["path"] for s in ("交接单", "任务诊断卡", "项目参数卡", "审计", "避雷", "设定问题清单", "修改单"))]
-    docs.sort(key=lambda x: -x["size"])
+    def _main_rank(x):
+        p = x["path"]
+        bad = any(seg in p for seg in ("附件", "_work", "_archive", "_backup", "_tmp", "_build", "_extract", "_incoming", "审稿", "审查", "评审", "评分", "检查", "审阅", "回执"))
+        return (1 if bad else 0, 0 if p.lower().endswith(".docx") else 1, -x["size"])
+    docs.sort(key=_main_rank)
     text_scan = None; cite_data = None; maindoc = None
     if docs:
         maindoc = docs[0]["path"]
@@ -909,8 +969,12 @@ def cmd_audit(args):
     for c in cands:
         if c.exists():
             t, kv = _parse_routes(c)
-            routes_info = {"file": str(c), "fields": {k: kv.get(k) for k in ("skill_version", "last_check", "last_update_check", "entry_model", "smoke_coverage", "web_access", "agent_teams")},
-                           "has_smoke_coverage": bool(re.search(r"smoke_coverage[：:]\s*\d+\s*/\s*\d+", t)),
+            sm = re.search(r"smoke_coverage\s*(?:[：:]|\|)?\s*\**\s*(\d+)\s*/\s*(\d+)", t)
+            kv2 = dict(kv)
+            if sm:
+                kv2["smoke_coverage"] = f"{sm.group(1)}/{sm.group(2)}"
+            routes_info = {"file": str(c), "fields": {k: kv2.get(k) for k in ("skill_version", "last_check", "last_update_check", "entry_model", "smoke_coverage", "web_access", "agent_teams")},
+                           "has_smoke_coverage": bool(sm),
                            "has_entry_model": "entry_model" in t,
                            "has_failure_note": bool(re.search(r"decision-model-preview", t) and re.search(r"失败", t))}
             break

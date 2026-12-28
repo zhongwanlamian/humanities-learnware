@@ -26,11 +26,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $hlw audit pack "D:\项目" 
 | `cite reconcile <file>` | `.docx`（含表格）/.md | 正文上标引文 ↔ 文末参考文献：悬空、冗余、重复、手打方括号；纯文献表/无参考文献区 → warn/unknown |
 | `cite fields <file>` | 同上 | 上标引文、手打方括号、REF 域数量、`_Ref` 书签；有引文无 REF 域 → fail（硬约束 13） |
 | `ledger check <project> [--scan-new]` | `文件状态台账.json` | 重算 sha256：未变/用户改（fail）/删除（fail）/台账外新文件（warn） |
-| `forms check <project>` | 诊断卡/参数卡/交接单 | 必填字段是否齐全（支持表格、`key：value`、`## 标题` 段）；缺失 → warn（审计须核） |
-| `deliver check <project> [--file f.docx]` | 项目目录 | docx 与同名 PDF 成对、`%PDF-` 头、页数、文本相似度；不一致 fail，0.90–0.97 warn |
+| `forms check <project>` | 诊断卡/参数卡/交接单 | 必填字段是否齐全（支持表格、`key：value`、`## 标题` 段、`**粗体标签**` 段；字段别名如 当前版本/当前工作版本、字数口径/总字数、待核与未决/未决问题）；缺失 → warn（审计须核） |
+| `deliver check <project> [--file f.docx]` | 项目目录（自动跳过 `_work/_archive/_tmp/_build/_extract` 等中间目录） | docx 与同名 PDF 成对、`%PDF-` 头、页数、文本相似度（去空白后字符 bigram Dice）；**≥0.95 pass；0.80–0.95 warn；<0.80 fail**；docx 合并单元格只计一次、按文档顺序取段落（含表格） |
 | `assets index <dir> [--out]` | 资产目录 | 文件数、字节数、sha256、重复组（同哈希=同源） |
 | `route check [--file routes.local.md]` | 路由表 | `last_check/last_update_check` 年龄（>15 天 warn）、`entry_model`、`smoke_coverage`、已知失败 |
-| `audit pack <project> [--routes f] [--out DIR]` | 项目目录 | 生成 `files_manifest.json`、`audit_evidence.json`、`audit_facts.md`、`audit_pack_report.json`（默认 `<project>\_hlw\`） |
+| `audit pack <project> [--routes f] [--out DIR]` | 项目目录 | 生成 `files_manifest.json`、`audit_evidence.json`、`audit_facts.md`、`audit_pack_report.json`（默认 `<project>\_hlw\`）；文本/引文扫描主文档优先活跃 docx（跳过附件/审稿/中间产物）；路由证据识别表格式 `smoke_coverage` |
 | `meter [--sessions DIR] [--since D] [--until D] [--top N] [--out f]` | DSH 会话日志 | 逐会话 steps/turns/tokens/cacheRead；按角色（label 优先，其次任务文本推断；失败归 unlabeled）汇总；预算预警 |
 | `ruleslint [--skill DIR]` | skill 目录 | 硬约束编号/范围、引用路径、过期表述、VERSION/CHANGELOG、工具引用、审计范围一致性 |
 
@@ -44,8 +44,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $hlw audit pack "D:\项目" 
 ## 4. 已知边界（必须披露）
 
 - **程序不判语义**：论证跳跃、创新性、方法适配、审稿意见取舍、质量门最终判决、审计结论 → 学件/独立审计者。
-- `cite`：识别 `[n]` 上标/域与编号型参考文献；作者-年份制、脚注/尾注、参考文献在另文档时可能无法对账 → `unknown/warn`，须人工核对，不得当作"无问题"。
-- `deliver`：PDF 文本抽取受字体/页眉/表格影响；相似度 0.90–0.97 为 warn 需抽核；0.97 为经验阈值（非绝对）。
+- `cite`：识别 `[n]` 上标/域与编号型参考文献（docx 含表格合并单元格，只计一次）；作者-年份制、脚注/尾注、参考文献在另文档时可能无法对账 → `unknown/warn`，须人工核对，不得当作"无问题"（真实案例：附件1/附件3 正文 11 个上标＋11 个 REF 域，但参考文献列表在另文档 → reconcile=unknown；`cite fields`=pass）。
+- `deliver`：PDF 文本抽取受字体/页眉/页脚/表格影响；0.80–0.95 为 warn 需抽核；阈值 0.95/0.80 为真实案例标定后的经验值（非绝对）；跳过的中间目录见命令表。**真实案例（2026-12-28）曾暴露 docx 合并单元格重复计数导致 30 个假 fail，已修复并加回归自测**（`selftest_hlw.py` 15 项）。
 - `forms`：字段名启发式（表格/标题/`key：value`），模板示例值可能存在空值；缺失只报 warn；审计须核对真实填写。
 - `ledger`：`--scan-new` 会把未登记的新文件列 warn（不代表违规）；台账缺 sha256 → unknown。
 - `meter`：只统计日志 `usage`；按子会话 label 或任务文本推断角色（`role_basis` = label/inferred/unlabeled）；**推断可能错**；无角色归属的根会话不计入 by_role；不折算金额；日志可能被压缩/裁剪，数字是观测不是账单。

@@ -11,7 +11,8 @@ results = []
 
 
 def run(*args, expect=None):
-    p = subprocess.run([PY, str(HLW), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    p = subprocess.run([PY, str(HLW), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     try:
         data = json.loads(p.stdout)
     except Exception:
@@ -78,6 +79,17 @@ def main():
     assert d["summary"]["pass"] >= 1
     rc, d = run("text", "scan", str(md), expect=0)
     assert statuses(d).get("text.scan") == "warn", statuses(d)
+    # 1b) merged cells must be counted once (regression: GC-unsafe id() dedupe dropped cells)
+    import docx as _docx
+    mx = proj / "merged.docx"
+    md_ = _docx.Document(); md_.add_paragraph("正文")
+    tb = md_.add_table(rows=2, cols=2)
+    tb.cell(0, 0).text = "合并单元格测试"; tb.cell(1, 0).merge(tb.cell(0, 0))
+    tb.cell(0, 1).text = "右侧"; tb.cell(1, 1).text = "底部"
+    md_.save(str(mx))
+    rc, d = run("text", "stats", str(mx), expect=0)
+    han = d["results"][0]["evidence"][0]["han_chars"]
+    assert han == 13, f"merged-cell han={han} (expected 13: 正文2+合并单元格测试7+右侧2+底部2)"
     # 2) docx with superscript + REF field + references
     dx = proj / "paper.docx"
     make_docx(dx, "", cite=True, refs=["李四. 测试文献. 2025."], with_ref_field=True)
@@ -104,23 +116,27 @@ def main():
     # 5) forms
     (proj / "任务诊断卡-P0.md").write_text("# 任务诊断卡\n\n| 字段 | 内容 |\n|---|---|\n| 任务一句话 | 测试任务 |\n| 阶段 | P5 |\n| 学科支路 | 社科实证 |\n| 交付物 | 测试稿 |\n| 验收标准 | 通过 |\n| 本轮机选学件 | LW-5 |\n", encoding="utf-8")
     (proj / "交接单-P5.md").write_text("# 交接单\n\n```\nfrom / to：LW-5 → LW-6\n```\n\n## 输入清单\n\n- 正文\n\n## 已定结论\n\n- 结论\n\n## 未决问题\n\n- 无\n\n## 材料缺口披露\n\n- 无\n\n## 禁止事项\n\n- 无\n\n## 验收标准\n\n- 通过\n", encoding="utf-8")
+    (proj / "交接单-P6.md").write_text("# 交接单\n\n```\nfrom / to：LW-5 → LW-6\n```\n\n**输入清单**\n\n- 正文\n\n**已定结论（≤3 条）**\n\n- 结论\n\n**未决问题（由谁解决）**\n\n- 无\n\n**材料缺口披露**\n\n- 无\n\n**禁止事项**\n\n- 无\n\n**验收标准**\n\n- 通过\n", encoding="utf-8")
     rc, d = run("forms", "check", str(proj), expect=0)
     st = statuses(d)
     assert any(k.startswith("forms.diagnosis") and v == "pass" for k, v in st.items()), st
     assert any(k.startswith("forms.handoff") and v == "pass" for k, v in st.items()), st
+    assert st.get("forms.handoff.交接单-P6.md") == "pass", st
     # 6) assets
     rc, d = run("assets", "index", str(proj), expect=0)
     assert d.get("file_count", 0) >= 3
     # 7) route
     rt = proj / "routes.local.md"
-    rt.write_text("# routes\n\n```yaml\nskill_version: 0.14.0\nlast_check: 2026-12-28\nlast_update_check: 2026-12-28\nentry_model: qianwen/qwen4-max\nsmoke_coverage: 9/9\nweb_access: yes\nagent_teams: yes\n```\n\n- smoke_coverage：9/9\n- 可用路线 8 条\n", encoding="utf-8")
+    rt.write_text("# routes\n\n```yaml\nskill_version: 0.14.0\nlast_check: 2026-12-28\nlast_update_check: 2026-12-28\nentry_model: qianwen/qwen4-max\nweb_access: yes\nagent_teams: yes\n```\n\n| 字段 | 值 |\n|---|---|\n| smoke_coverage | **9/9**（通过 8，失败 1） |\n\n- 可用路线 8 条\n", encoding="utf-8")
     rc, d = run("route", "check", "--file", str(rt), expect=0)
-    assert d["summary"]["unknown"] == 0, statuses(d)
+    assert d["summary"]["unknown"] == 0 and d["summary"]["warn"] == 0, statuses(d)
     # 8) audit pack
     outdir = proj / "_hlw"
     rc, d = run("audit", "pack", str(proj), "--out", str(outdir), expect=0)
     for name in ("audit_evidence.json", "audit_facts.md", "files_manifest.json"):
         assert (outdir / name).exists(), name
+    ev = json.loads((outdir / "audit_evidence.json").read_text(encoding="utf-8"))
+    assert ev["routes"]["has_smoke_coverage"] is True and ev["routes"]["fields"].get("smoke_coverage") == "9/9", ev["routes"]
     # 9) ruleslint on this skill
     rc, d = run("ruleslint", "--skill", str(HERE.parent), expect=None)
     lint_rc = rc
