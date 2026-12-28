@@ -623,6 +623,7 @@ def cmd_forms(args):
             # match by aliases against key substring; prefer first non-empty value
             def find_val(req):
                 names = aliases.get(req, [req])
+                names = [re.sub(r"[（(].*?[）)]", "", a).strip() or a for a in names]
                 first = None
                 for k, v in fields.items():
                     kk = re.sub(r"[（(].*?[）)]", "", k).strip()
@@ -937,7 +938,11 @@ def cmd_audit(args):
                 if "templates" in fp.parts:
                     continue
                 found.append(str(fp.relative_to(proj)))
-        trails[k] = sorted(set(found))
+        found = sorted(set(found))
+        if k == "审计报告":
+            # 审计任务单/审计事实包不是审计报告，不能计入"审计报告"留痕
+            found = [x for x in found if not Path(x).name.startswith(("审计任务单", "审计事实", "审计证据"))]
+        trails[k] = found
         sub.add(f"audit.trail.{k}", "pass" if trails[k] else "warn", f"{k}：{len(trails[k])} 个", trails[k][:20])
     # evidence: run checks quietly into files
     def run_quiet(func, argv):

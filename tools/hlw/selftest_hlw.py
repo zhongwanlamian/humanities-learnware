@@ -134,6 +134,8 @@ def main():
     # 6) assets
     rc, d = run("assets", "index", str(proj), expect=0)
     assert d.get("file_count", 0) >= 3
+    # 6b) 审计任务单 must not be counted as an audit report trail
+    (proj / "审计任务单-20261228.md").write_text("# 审计任务单\n\n占位样例。\n", encoding="utf-8")
     # 7) route
     rt = proj / "routes.local.md"
     rt.write_text("# routes\n\n```yaml\nskill_version: 0.14.0\nlast_check: 2026-12-28\nlast_update_check: 2026-12-28\nentry_model: qianwen/qwen4-max\nweb_access: yes\nagent_teams: yes\n```\n\n| 字段 | 值 |\n|---|---|\n| smoke_coverage | **9/9**（通过 8，失败 1） |\n\n- 可用路线 8 条\n", encoding="utf-8")
@@ -146,6 +148,7 @@ def main():
         assert (outdir / name).exists(), name
     ev = json.loads((outdir / "audit_evidence.json").read_text(encoding="utf-8"))
     assert ev["routes"]["has_smoke_coverage"] is True and ev["routes"]["fields"].get("smoke_coverage") == "9/9", ev["routes"]
+    assert ev["trails"]["审计报告"] == [], ev["trails"]["审计报告"]
     assert ev["deliver_breakdown"]["no_pdf"] >= 1
     # 8b) stale project-local route table must be flagged as conflict while newer root/guide route is primary
     (proj / "指南").mkdir(exist_ok=True)
