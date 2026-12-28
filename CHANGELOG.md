@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## v0.14.0 — 2026-12-28（效率与程序化检核：增量审计、批处理、步数预算、hlw 工具箱；路由动态化）
+
+> 依据：本机 467 会话中 73 次 LW 角色子会话 / 3.636 亿 tokens 实测（2026-12-28 快照；cacheRead 96.41%、output 1.10%；LW-0 审计/复审 49.20%；edit 主步 11.67%；`team_task_*` 7.17%；84/148 次 write 为临时 .py；工具定义 36,642 字符、整份 SKILL 注入约 13.2k tokens/步）。**只优化过程，不降低质量门/盲审/引文核验/独立审计/留痕。**
+
+- **硬约束 19 改写**：审计范围 1—27；首轮全审＋增量复审（只带未决项＋变更文件 sha256/mtime＋未变部分抽查；同一审计者/标准；哈希不符/证据缺失/新增关键文件→回全审）；先跑 `audit pack`。
+- **新增硬约束 27**：程序化检核——G5/G7、交付前、收尾审计等关键节点运行 `tools/hlw.ps1`；fail 不得宣称通过、unknown 不得当 pass；只给事实，不替代语义审稿/G 门/独立审计；工具不可用→披露并回退手工；不得修改检查器/结果。
+- **硬约束 6 改写**：取消「当前环境只有一个底座模型」；规则只定档位/温度/同源约束；具体 route 从 `routes.local.md` 已核实路线选择（指南只作可选建议）；移除失效 `decision-model-preview` 备选。
+- **新增 `references/efficiency.md`**：审计增量、批处理编辑、步数预算与熔断（单步锁死；常规 ≤20/全审 ≤40/复审 ≤12；同参 read≥2、连续 edit≥3 触发停）、任务板里程碑、交接单最小化、动态路由、工具与路由、试点与护栏、平台层待办。
+- **新增 `tools/`（hlw 0.14.0，零 LLM、只读、fail-closed）**：`hlw.ps1` 启动器＋`hlw.py`（text stats/scan、cite reconcile/fields、ledger check、forms check、deliver check、assets index、route check、audit pack、ruleslint）＋`hlw_meter.mjs`（多帧 zstd 日志；角色 label/任务文本推断；steps/tokens/cacheRead；预算预警）＋`selftest_hlw.py`＋`README.md`。
+- **新增模板**：`templates/修改单.md`（修改清单＋验证留痕）、`templates/审计任务单.md`（首轮全审/增量复审：未决项、变更哈希、抽查、差异表）。
+- **同步**：`orchestration.md` 动态分派表＋用量纪律；`learnware-0-dock.md` §11/§11.2/§11.3＋演进 v0.4；`learnware-routing.md` 纯连通冒烟轻量 skill 提示；`selftest.md` §8 工具自检；`guide-creation.md` 修正「强制流程」为可选；`README.md`、`使用说明书.md` 补 0.14.0 说明；`ruleslint` 通过。
+- **使用手册**：因 0.13→0.14 大版本，中英双语手册同步更新为 v0.14（页数随内容变化）；0.14.x 小版本不再修改手册。
+- **未改（平台层，需 DSH 支持）**：角色级工具白名单、gateway 按角色注入简报、运行时硬步数/工具锁定；当前以软规则＋任务提示＋工具＋流程纪律落地。**SKILL.md 体积 29.3KB → 33.2KB（规则/工具引用增加）；平台层预留的按需注入未实现，详见 efficiency §8。**
+
 ## v0.13.21 — 2026-12-16（指南仅优先调用清单，不参与连通性判断；基座外模型经 gateway 探测/调用）
 
 - **新增硬约束 26**：所有对话一律先经 `skill_gateway` 接入 → 由网关传给 **LW-0** 做任务诊断与分配（含概念问答/闲聊；由 LW-0 判定直接回答或派学件）；**禁止绕过网关直接开工/直接回答**；**允许用户在 DSH 输入框的模型选择器中选择 LW-0 的模型**（`entry_model`；未选默认入口/基座；选择优先于指南与路由默认）；入口模型写入路由表/诊断卡/运行声明；分派角色仍经 gateway。

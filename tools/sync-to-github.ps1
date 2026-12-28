@@ -186,6 +186,16 @@ foreach ($rd in @('references','templates')) {
   }
 }
 
+# mirror tools/ (hlw local checker) -> repo tools/hlw/
+$srcToolsDir = Join-Path $Source 'tools'
+if (Test-Path $srcToolsDir) {
+  $dstToolsDir = Join-Path $Repo 'tools\hlw'
+  if (-not (Test-Path $dstToolsDir)) { if (-not $DryRun) { New-Item -ItemType Directory -Force -Path $dstToolsDir | Out-Null } }
+  $srcToolFiles = @(Get-ChildItem $srcToolsDir -File | Sort-Object Name)
+  foreach ($tf in $srcToolFiles) { Copy-IfChanged $tf.FullName (Join-Path $dstToolsDir $tf.Name) }
+  foreach ($stale in (Get-ChildItem $dstToolsDir -File | Where-Object { $_.Name -notin $srcToolFiles.Name })) { if (-not $DryRun) { Remove-Item $stale.FullName -Force } }
+}
+
 # remove older manuals (root + docs), keep only current manualVer (zh/en)
 $keep = @("USER-MANUAL-zh-v$manualVer.pdf", "USER-MANUAL-zh-v$manualVer.docx", "USER-MANUAL-en-v$manualVer.pdf", "USER-MANUAL-en-v$manualVer.docx")
 foreach ($dir in @($Repo, (Join-Path $Repo 'docs'))) {

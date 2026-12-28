@@ -50,7 +50,7 @@
 
 ```yaml
 skill: humanities-learnware
-skill_version: 0.13.2
+skill_version: 0.14.0
 last_check: 2026-12-11
 last_update_check: 2026-12-11
 update_source: D:\DS专用工作区\humanities-learnware
@@ -76,3 +76,11 @@ model_versions:   # 实际模型版本（清单优先；其次官方文档；无
 - [ ] 路由表已记录 `agent_teams`（有/无）；为 no 时本次会话不应启动本 skill
 - [ ] 路由表已记录每个绑定路线的实际模型版本（或「待核」及原因）
 - [ ] 版本与上次记录比较：变化则已重跑冒烟
+
+## 8. 工具自检（0.14.0）
+
+- **工具**：`tools/hlw.ps1`（本地确定性检核器；见 `tools/README.md`）；**自测**：`python tools/selftest_hlw.py`（在临时目录生成 fixture，校验各命令输出与 fail-closed；不联网、不调用模型）。
+- **规则一致性**：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/hlw.ps1 ruleslint`（硬约束编号/范围、引用路径、过期表述、VERSION/CHANGELOG、审计范围）；发版前必须 PASS。
+- **用量基线**：`tools/hlw.ps1 meter --out _hlw/usage.json`（角色/会话 steps/tokens；多帧 zstd 日志；按 label 或任务文本推断角色，推断失败归 unlabeled）；试点目标 tokens −20–30%，质量/致命项/引文/审计/留痕不降。
+- **工具不可用**：缺 Python/Node/依赖 → 记 `unknown`、披露并回退手工检查；不得假装跑过；不得修改检查器或检查结果。
+- **每次检查**：把 `tools/hlw.ps1 route check --file <项目>\routes.local.md` 作为路由表状态快速核对（只读；不替代 LW-R 探测）。

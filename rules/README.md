@@ -1,6 +1,6 @@
 # 规则库（中文，开放）
 
-本仓库的规则库已改回**中文**，与工作版 skill 的规则保持一致：`SKILL.md`、`references/`、`templates/`（36 个文件）直接从中文工作源同步而来，公开可读。此前发布的英文译本已从当前版本移除（仍可在 Git 提交历史中查看）。
+本仓库的规则库已改回**中文**，与工作版 skill 的规则保持一致：`SKILL.md`、`references/`、`templates/`（39 个文件）直接从中文工作源同步而来，公开可读。此前发布的英文译本已从当前版本移除（仍可在 Git 提交历史中查看）。
 
 > 说明：工作用 skill 与规则库均为中文；本仓库的说明文档（README、ARCHITECTURE、INSTALL、BUILDING、AUTOMATION）为英文（README 兼有中文）。
 

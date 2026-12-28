@@ -38,7 +38,7 @@
 
 1. **双通道探测（缺一不可，0.13.20 起）**：① **白名单通道**：`list_subagent_models()` 列出可派生子智能体的默认 provider 与模型，记入 `subagent_routes`；传 `provider=…` 报 `not allowed for this Session` 只表示"该 provider 不能作本会话子智能体默认 provider"，**不得据此判模型不可用或写进禁止事项**。② **网关通道**：对候选 provider（至少会话默认 provider，以及已知网关可用 provider 如 `qianwen/*`）逐个用 `skill_gateway(provider=…, model=…, task=最小断言)` 实测；成功记入 `gateway_routes` 并标 `gateway-only`。③ **版本**：记录模型描述中的实际版本（清单 → 官方 API/文档 → 自报并标「待核」）。④ **合并结论**：两通道合并后才得"可用路线"与"是否单模型"；**只有两通道都仅 1 个模型时才可写"单模型"**。
 2. **分档**：把可用模型归入 推理 / 生成 / 抽取 / 核查 / 对抗 五档（依据模型名与配置描述；不确定的标"待实测"）。
-3. **全量冒烟（硬约束 25）**：对**候选集内每一个模型**逐一 `skill_gateway(provider=<p>, model=<m>, task=最小断言)`，断言返回约定 token 并记录结果；**候选集 = 基座（`list_subagent_models` 可见的全部模型）+ 网关可达的全部候选（各 gateway provider 的模型清单/已配置/已用过的模型）**；**不得抽样、不得跳过**；不带 provider/model 的冒烟只验证默认路由，不能替代；失败记原因（not-allowed 类记"待实测/待授权"），**未通过者不得列入可用路线**；输出覆盖率 `smoke_coverage: 通过数/候选数`，并写明未通过项。
+3. **全量冒烟（硬约束 25）**：对**候选集内每一个模型**逐一 `skill_gateway(provider=<p>, model=<m>, task=最小断言)`，断言返回约定 token 并记录结果；**候选集 = 基座（`list_subagent_models` 可见的全部模型）+ 网关可达的全部候选（各 gateway provider 的模型清单/已配置/已用过的模型）**；**纯连通冒烟用轻量 skill（如 `office`）＋最小断言即可，不必注入整份 SKILL**（角色任务才用本 skill）；**不得抽样、不得跳过**；不带 provider/model 的冒烟只验证默认路由，不能替代；失败记原因（not-allowed 类记"待实测/待授权"），**未通过者不得列入可用路线**；输出覆盖率 `smoke_coverage: 通过数/候选数`，并写明未通过项。
 4. **落盘**：写 `routes.local.md`（放用户项目目录，不放 skill 目录），含探测日期、路线清单、档位映射、冒烟结果、置信度、有效期。
 5. **分派**：按 SKILL.md 路由表调用；结果开头标注 `route=provider/model`。**若目标路线属海外模型**（OpenAI／Anthropic／Google／Meta／Mistral 等非中文 provider），task 与报文改用英文——East Coast American English：直接陈述、主动语态、短句、少修饰，避免中式英语与客套。**海外模型的输出在返回前还要做一轮学术化翻译**（专有名词与学术术语保留英文原词、括号给通行中译；规则见 SKILL.md 硬约束 10）。
 6. **过期**：`last_check` 超 15 天 → 重跑 1–3；表里的模型若调用报"不存在/无权限"，立即标不可用并回退，同时触发错误报文。

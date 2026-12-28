@@ -46,7 +46,8 @@ Learnwares exchange information only through a handoff slip (inputs, settled con
 
 ## 6. Documentation map
 
-- User manual (bilingual, at repository root): `USER-MANUAL-zh-v0.13.pdf` (Chinese, 25 pages) and `USER-MANUAL-en-v0.13.pdf` (English, 24 pages); DOCX copies in `docs/`. Revised on major releases only — non-major updates never modify it.
+- **Efficiency & programmatic checks (0.14)**: `references/efficiency.md` + `tools/hlw.ps1` (zero-LLM, read-only; text/cite/ledger/forms/deliver/assets/route/audit pack/meter/ruleslint); first-pass full audit + incremental re-audit; batched edits; step budgets; dynamic routing from `routes.local.md`.
+- User manual (bilingual, at repository root): `USER-MANUAL-zh-v0.14.pdf` (Chinese, 27 pages) and `USER-MANUAL-en-v0.14.pdf` (English, 26 pages); DOCX copies in `docs/`. Revised on major releases only — non-major updates never modify it.
 - Install guide: `docs/INSTALL.md` (English + Chinese)
 - Rule base: Chinese, mirrored at `rules/` (open; see `rules/README.md`), same as the working skill
 - Changelog: `CHANGELOG.md`
